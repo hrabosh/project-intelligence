@@ -2,6 +2,20 @@
 
 Stav: žádný z níže uvedených implementačních úkolů zatím není v tomto repozitáři hotový. ID `PI-001` až `PI-007` jsou plánovací identifikátory, nikoli čísla GitHub issues. Pokud je založené odpovídající issue, jeho stav určuje aktuální průběh práce.
 
+## GitHub issues
+
+| Plánovací ID | Issue |
+| --- | --- |
+| PI-001 | [#2 — Spustit aplikaci a oddělit projekty](https://github.com/hrabosh/project-intelligence/issues/2) |
+| PI-002 | [#3 — Better Stack a pravidlový provozní přehled](https://github.com/hrabosh/project-intelligence/issues/3) |
+| PI-003 | [#4 — Search Console a podložené SEO změny](https://github.com/hrabosh/project-intelligence/issues/4) |
+| PI-004 | [#5 — AI vysvětlení denního přehledu](https://github.com/hrabosh/project-intelligence/issues/5) |
+| PI-005 | [#6 — Návaznost doporučení a rozhodnutí správce](https://github.com/hrabosh/project-intelligence/issues/6) |
+| PI-006 | [#7 — GA4 a kvalita měření návštěvnosti](https://github.com/hrabosh/project-intelligence/issues/7) |
+| PI-007 | [#8 — Kontrakt vlastních agregovaných metrik](https://github.com/hrabosh/project-intelligence/issues/8) |
+
+## Pořadí vývoje
+
 První užitečný výsledek končí PI-002. PI-003 a PI-004 přidají SEO a AI přehled; PI-005 návaznost doporučení. GA4 a produktové metriky rozšíří ověřenou cestu o růst a obchod. Nemusí být dokončený celý seznam, aby aplikace začala sloužit správci.
 
 ## PI-001 — Spustit aplikaci a oddělit projekty

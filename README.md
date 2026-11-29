@@ -26,7 +26,7 @@ První použitelná část zobrazí data Better Stack a pravidlový denní přeh
 
 ## Začátek vývoje
 
-Začni úkolem **PI-001** v [backlogu](docs/backlog.md). Doporučený základ je PHP 8.4, Symfony 7.4 LTS, PostgreSQL a serverově vykreslované UI. Přesné závislosti, spouštěcí příkazy a ověření čisté instalace přibudou s tímto úkolem.
+Začni úkolem [PI-001 / issue #2](https://github.com/hrabosh/project-intelligence/issues/2), podrobně popsaným také v [backlogu](docs/backlog.md). Doporučený základ je PHP 8.4, Symfony 7.4 LTS, PostgreSQL a serverově vykreslované UI. Přesné závislosti, spouštěcí příkazy a ověření čisté instalace přibudou s tímto úkolem.
 
 Repozitář zatím nemá `composer.json`, Docker Compose ani testovací příkazy. Přidání do GitHub konektoru samo nenastavuje vývojové prostředí, externí účty ani přístupové údaje.
 

@@ -1,0 +1,26 @@
+# Local secrets and provider credentials
+.env
+.env.*
+!.env.example
+!.env.test.example
+/auth.json
+/secrets/
+/credentials/
+
+# Runtime and dependencies
+/vendor/
+/node_modules/
+/var/
+/public/build/
+/coverage/
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# Local agent and editor state
+/.worktrees/
+/.claude/settings.local.json
+/CLAUDE.local.md
+/AGENTS.override.md
+/.idea/
+/.vscode/
+.DS_Store

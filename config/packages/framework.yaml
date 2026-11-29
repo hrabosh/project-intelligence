@@ -1,0 +1,13 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    default_locale: cs
+    csrf_protection: true
+    session:
+        cookie_secure: auto
+        cookie_samesite: lax
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

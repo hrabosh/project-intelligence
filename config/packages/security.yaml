@@ -1,0 +1,29 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\InMemoryUser: auto
+
+    providers:
+        administrator:
+            memory:
+                users:
+                    admin:
+                        password: '%env(APP_ADMIN_PASSWORD_HASH)%'
+                        roles: [ROLE_ADMIN]
+
+    firewalls:
+        main:
+            lazy: true
+            provider: administrator
+            form_login:
+                login_path: app_login
+                check_path: app_login
+                enable_csrf: true
+            login_throttling: ~
+            logout:
+                path: app_logout
+                target: app_login
+                enable_csrf: true
+
+    access_control:
+        - { path: '^/(login|health)$', roles: PUBLIC_ACCESS }
+        - { path: '^/', roles: ROLE_ADMIN }

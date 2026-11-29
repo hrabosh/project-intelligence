@@ -1,0 +1,75 @@
+:root {
+    color-scheme: light;
+    font: 100%/1.5 system-ui, sans-serif;
+    color: #172536;
+    background: #f3f6f8;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { overflow-wrap: anywhere; font-size: clamp(1.65rem, 4vw, 2.25rem); line-height: 1.2; margin: 0 0 1rem; }
+p { margin: 0 0 1rem; }
+a { color: #184f69; }
+:focus-visible { outline: 3px solid #b76200; outline-offset: 3px; }
+
+.shell { max-width: 64rem; margin-inline: auto; padding: 1.25rem; }
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+.brand { font-size: 1.125rem; font-weight: 700; text-decoration: none; }
+.workspace {
+    display: grid;
+    grid-template-columns: fit-content(16rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+}
+.workspace > main:only-child { grid-column: 1 / -1; }
+main, nav { border: 1px solid #d4dee4; border-radius: .75rem; background: #fff; padding: 1.5rem; }
+nav { padding: .5rem; }
+nav ul { list-style: none; padding: 0; margin: 0; }
+nav a { overflow-wrap: anywhere; display: block; padding: .55rem .75rem; border-radius: .375rem; }
+nav a[aria-current="page"] { background: #e0edf1; font-weight: 700; }
+dl { margin-bottom: 0; }
+dt { font-weight: 650; }
+dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+dd:last-child { margin-bottom: 0; }
+.demo-label {
+    display: inline-block;
+    padding: .2rem .6rem;
+    border-radius: .375rem;
+    color: #593709;
+    background: #fcebc9;
+    font-weight: 700;
+}
+
+.login { max-width: 28rem; margin-block: 2rem; padding: 1.5rem; }
+.login form { display: grid; gap: .5rem; }
+.login button { justify-self: start; margin-top: .5rem; }
+label { font-weight: 650; }
+input {
+    border: 1px solid #7f919e;
+    border-radius: .375rem;
+    padding: .55rem .75rem;
+    font: inherit;
+}
+button {
+    border: 1px solid #23526a;
+    border-radius: .375rem;
+    padding: .5rem .9rem;
+    background: #23526a;
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+button.secondary { color: #184f69; background: #fff; }
+.error { color: #8f2921; }
+
+@media (max-width: 42rem) {
+    .workspace { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .login { margin: 1rem; }
+}

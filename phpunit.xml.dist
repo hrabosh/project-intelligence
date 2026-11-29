@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php"
+         cacheDirectory="var/phpunit"
+         failOnWarning="true"
+         failOnRisky="true">
+    <php>
+        <env name="APP_ENV" value="test" force="true"/>
+        <env name="APP_SECRET" value="test-session-secret" force="true"/>
+        <env name="APP_ADMIN_PASSWORD_HASH" value="$2y$04$Sk2al4iqjEzY/3pFRi0k6eOsKjcE/kOPoChW5bU7osTD/k6i0hRPG" force="true"/>
+        <env name="KERNEL_CLASS" value="App\Kernel" force="true"/>
+    </php>
+    <testsuites>
+        <testsuite name="Project Intelligence">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

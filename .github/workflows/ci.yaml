@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies
+        run: docker compose build
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait db
+      - name: Apply migrations
+        run: |
+          docker compose run --rm app php bin/console doctrine:migrations:migrate --no-interaction
+          docker compose run --rm app php bin/console --env=test doctrine:database:create --if-not-exists
+          docker compose run --rm app php bin/console --env=test doctrine:migrations:migrate --no-interaction
+      - name: Lint and analyse
+        run: docker compose run --rm --no-deps app composer check
+      - name: Test
+        run: docker compose run --rm app composer test

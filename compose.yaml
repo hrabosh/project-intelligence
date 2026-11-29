@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-}
+      APP_ADMIN_PASSWORD_HASH: ${APP_ADMIN_PASSWORD_HASH:-}
+      DATABASE_URL: postgresql://project:local-db@db:5432/project
+      TEST_DATABASE_URL: postgresql://project:local-db@db:5432/project_test?serverVersion=17.12
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_USER: project
+      POSTGRES_PASSWORD: local-db
+      POSTGRES_DB: project
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U project -d project"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  database:

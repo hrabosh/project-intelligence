@@ -4,7 +4,7 @@
 
 Samostatná aplikace pro jednoho správce a více produktů. Shromažďuje provozní, SEO a obchodní data a vytváří podložené denní přehledy. ReviziOR je první zamýšlená integrace, nikoli závislost jádra.
 
-Repozitář je ve fázi dokumentace. Než uvedeš příkaz, ověř, že skutečně existuje. První implementační úkol musí doplnit spuštění, závislosti, CI a reprodukovatelné ověření do README.
+Repozitář obsahuje základ Symfony aplikace, PostgreSQL, přihlášení správce, projektové stránky a CI. Ověř změny spouštěcích a kontrolních příkazů a aktualizuj [README](README.md).
 
 - Před změnou produktu nebo dat přečti [docs/design.md](docs/design.md).
 - Pro rozsah úkolu a závislosti použij [docs/backlog.md](docs/backlog.md) a aktuální issue.

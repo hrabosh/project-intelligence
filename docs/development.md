@@ -23,26 +23,9 @@ Role lze střídat. Neexistuje pevné pravidlo, že jeden nástroj píše backen
 
 Používej oddělené větve a pracovní kopie/worktrees. Dva implementátoři nemají současně měnit stejné soubory ve stejné pracovní kopii. Úkoly s měnícím se společným schématem jsou závislé; paralelizuj je až po dohodě a stabilizaci kontraktu.
 
-## První implementační zadání
+## Lokální prostředí
 
-Následující text lze použít v obou nástrojích po sloučení přípravných dokumentů nebo nad větví, která je obsahuje:
-
-```text
-V repozitáři hrabosh/project-intelligence implementuj pouze PI-001
-z docs/backlog.md. Nejdřív přečti AGENTS.md, docs/design.md
-a aktuální zadání issue, pokud existuje.
-
-Připrav spustitelný základ Symfony aplikace s PostgreSQL,
-přihlášením jednoho správce a oddělením dvou demo projektů.
-Dodrž akceptační kritéria PI-001. Ověř čistou instalaci,
-doplň skutečně fungující příkazy do README a minimální CI.
-
-Pracuj v samostatné větvi a připrav pull request.
-Externí konektory a AI jsou součást dalších úkolů.
-V předání uveď konkrétní ověření a případné blokery.
-```
-
-Přístupy k Better Stack, Googlu nebo modelu tento první úkol nepotřebuje. Konfiguraci autentizace vývojáře vůči GitHubu spravuje zvolený nástroj a prostředí; přidání repozitáře do jednoho konektoru se nepovažuje za nastavení všech ostatních prostředí.
+Postup instalace, spuštění a kontrol je v [README](../README.md). Základ aplikace používá Symfony, PostgreSQL a serverové šablony Twig. Pro čistou instalaci a testy stačí lokální Docker Compose. Přístupy k externím službám přibudou u konkrétních konektorů.
 
 ## Zadání pro review
 
@@ -74,5 +57,3 @@ Issue je zdroj aktuálního stavu práce. Backlog popisuje plán a výchozí akc
 | Výpočty | Známé vstupy a výstupy; nula vs chybějící hodnota, hranice období, pásma, malé počty. |
 | Denní běh | Opakování, souběh, částečné zdroje, výpadek workeru a změna času. |
 | AI | Fake poskytovatel, schéma, cizí/neexistující reference, nepodložené číslo, limit a fallback. |
-
-Skutečné příkazy budou uvedené v README po PI-001. Dnes neexistuje běžící aplikace ani CI, které by šlo těmito dokumenty prohlásit za ověřené.

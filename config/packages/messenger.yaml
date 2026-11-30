@@ -1,0 +1,15 @@
+framework:
+    messenger:
+        transports:
+            operations:
+                dsn: 'doctrine://default'
+                options:
+                    queue_name: operations
+                    auto_setup: false
+                    use_notify: false
+                retry_strategy:
+                    max_retries: 3
+                    delay: 30000
+                    max_delay: 60000
+        routing:
+            App\Operations\CollectOperations: operations

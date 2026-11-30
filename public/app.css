@@ -46,6 +46,27 @@ dd:last-child { margin-bottom: 0; }
     font-weight: 700;
 }
 
+.ops-section {
+    border-top: 1px solid #d4dee4;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+}
+.ops-section h2 { font-size: 1.375rem; margin: 0 0 .75rem; }
+.ops-section h3 { font-size: 1.0625rem; margin: 1rem 0 .5rem; }
+.ops-metadata {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .75rem 1rem;
+    margin: .75rem 0;
+}
+.ops-metadata dt, .ops-revision { font-size: .875rem; }
+.ops-warning { color: #704106; }
+.ops-records { margin: 0 0 1rem; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.ops-records > li { border-bottom: 1px solid #d4dee4; padding: .75rem 0; }
+.ops-records > li h3, .ops-records > li p:last-child { margin: 0; }
+.ops-records > li ul { padding-left: 1.25rem; margin-bottom: .5rem; }
+.ops-revision { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: .25rem 0 .5rem; }
+
 .login { max-width: 28rem; margin-block: 2rem; padding: 1.5rem; }
 .login form { display: grid; gap: .5rem; }
 .login button { justify-self: start; margin-top: .5rem; }

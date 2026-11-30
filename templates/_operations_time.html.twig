@@ -1,0 +1,7 @@
+{% macro timestamp(value, timezone) %}
+    {%- if value is not null -%}
+        <time datetime="{{ value }}">{{ value|date('j. n. Y H:i:s P', timezone) }}</time>
+    {%- else -%}
+        Neznámý
+    {%- endif -%}
+{% endmacro %}

@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+{% import '_operations_time.html.twig' as ops_time %}
+
+{% block title %}Podklady č. {{ snapshot.id }} | {{ project.name }} | Project Intelligence{% endblock %}
+
+{% block body %}
+<div class="shell workspace">
+    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: null}, with_context: false) }}
+    <main>
+        <h1>Podklady Better Stack č. {{ snapshot.id }}</h1>
+        <p><a href="{{ path('app_project', {slug: project.slug}) }}">Přehled projektu {{ project.name }}</a></p>
+        {% if project.isDemo %}
+            <p class="demo-label">Demo</p>
+        {% endif %}
+        <dl class="ops-metadata">
+            <div>
+                <dt>Uložení podkladů</dt>
+                <dd>{{ ops_time.timestamp(snapshot.imported_at, project.timezone) }}</dd>
+            </div>
+            <div>
+                <dt>Časové pásmo zobrazení</dt>
+                <dd>{{ project.timezone }}</dd>
+            </div>
+        </dl>
+        <section class="ops-section" aria-labelledby="evidence-title">
+            <h2 id="evidence-title">Úplný import</h2>
+            {{ include('_operations_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
+        </section>
+    </main>
+</div>
+{% endblock %}

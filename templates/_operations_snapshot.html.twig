@@ -1,0 +1,83 @@
+{% import '_operations_time.html.twig' as ops_time %}
+{% set monitor_statuses = {
+    up: 'Dostupný',
+    down: 'Nedostupný',
+    validating: 'Ověřuje se',
+    paused: 'Pozastavený',
+    pending: 'Čeká na kontrolu',
+    maintenance: 'Údržba',
+} %}
+{% set incident_statuses = {
+    started: 'Zahájený',
+    acknowledged: 'Převzatý',
+    validating: 'Ověřuje se',
+    resolved: 'Vyřešený',
+} %}
+
+<dl class="ops-metadata">
+    <div>
+        <dt>Období začátků incidentů</dt>
+        <dd>Od {{ ops_time.timestamp(snapshot.window_start, project.timezone) }}<br>
+            do {{ ops_time.timestamp(snapshot.window_end, project.timezone) }}</dd>
+    </div>
+    <div>
+        <dt>Časové pásmo zdroje</dt>
+        <dd>{{ snapshot.source_timezone }}</dd>
+    </div>
+</dl>
+
+<h3>Poslední známý stav monitorů</h3>
+<ul class="ops-records">
+    {% for monitor in snapshot.payload.monitors %}
+        <li>
+            <strong>{{ monitor.name }}</strong>
+            <dl class="ops-metadata">
+                <div>
+                    <dt>Stav</dt>
+                    <dd>{{ monitor_statuses[monitor.status] ?? 'Neznámý' }}</dd>
+                </div>
+                <div>
+                    <dt>Poslední kontrola</dt>
+                    <dd>{{ ops_time.timestamp(monitor.checked_at, project.timezone) }}</dd>
+                </div>
+                <div>
+                    <dt>ID monitoru</dt>
+                    <dd>{{ monitor.id }}</dd>
+                </div>
+            </dl>
+        </li>
+    {% else %}
+        <li>V uložených podkladech chybí stav monitorů.</li>
+    {% endfor %}
+</ul>
+
+<h3>Potvrzené incidenty</h3>
+{% if snapshot.payload.incidents is empty %}
+    <p>Žádný potvrzený incident nezačal v tomto uloženém období.</p>
+{% else %}
+    <ul class="ops-records">
+        {% for incident in snapshot.payload.incidents %}
+            <li>
+                <strong>{{ incident.id }}</strong>
+                <dl class="ops-metadata">
+                    <div>
+                        <dt>Stav</dt>
+                        <dd>{{ incident_statuses[incident.status] ?? 'Neznámý' }}</dd>
+                    </div>
+                    <div>
+                        <dt>ID monitoru</dt>
+                        <dd>{{ incident.monitor_id }}</dd>
+                    </div>
+                    <div>
+                        <dt>Začátek</dt>
+                        <dd>{{ ops_time.timestamp(incident.started_at, project.timezone) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Vyřešení</dt>
+                        <dd>{{ ops_time.timestamp(incident.resolved_at, project.timezone) }}</dd>
+                    </div>
+                </dl>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

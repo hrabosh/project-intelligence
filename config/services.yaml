@@ -9,3 +9,11 @@ services:
 
     App\Project\ProjectRepository: ~
     App\Project\AddProjectCommand: ~
+
+    App\Operations\BetterStackClient: ~
+    App\Operations\CollectOperationsHandler: ~
+    App\Operations\ConfigureOperationsCommand: ~
+    App\Operations\OperationsScheduler: ~
+    App\Operations\OperationsStore: ~
+    App\Operations\TickOperationsCommand: ~
+    App\Operations\WriteOperationsBriefCommand: ~

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Operations\OperationsStore;
 use App\Project\Project;
 use App\Project\ProjectRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -12,8 +13,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ProjectController extends AbstractController
 {
-    public function __construct(private readonly ProjectRepository $projects)
-    {
+    public function __construct(
+        private readonly ProjectRepository $projects,
+        private readonly OperationsStore $operations,
+    ) {
     }
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
@@ -22,7 +25,7 @@ final class ProjectController extends AbstractController
         $navigation = $this->projects->listForNavigation();
 
         if ($navigation === []) {
-            return $this->render('projects.html.twig', ['project' => null, 'navigation' => []]);
+            return $this->render('projects.html.twig', ['project' => null, 'navigation' => [], 'operations' => null]);
         }
 
         return $this->redirectToRoute('app_project', ['slug' => $navigation[0]['slug']]);
@@ -40,6 +43,7 @@ final class ProjectController extends AbstractController
         return $this->render('projects.html.twig', [
             'project' => $project,
             'navigation' => $this->projects->listForNavigation(),
+            'operations' => $this->operations->dashboard($project),
         ]);
     }
 }

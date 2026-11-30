@@ -39,7 +39,7 @@ services:
 
   scheduler:
     <<: *operations
-    command: ["sh", "-c", "while true; do php bin/console app:operations:tick; php bin/console app:search-console:tick; php bin/console app:brief:tick; sleep 60; done"]
+    command: ["sh", "-c", "while true; do php bin/console app:operations:tick; php bin/console app:search-console:tick; php bin/console app:brief:tick; php bin/console app:recommendations:sync; sleep 60; done"]
 
   db:
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7

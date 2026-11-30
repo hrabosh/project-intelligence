@@ -49,3 +49,7 @@ services:
             $http: '@http_client.transport'
             $apiKey: '%env(OPENAI_API_KEY)%'
     App\Brief\BriefModel: '@App\Brief\OpenAiBriefModel'
+
+    App\Recommendation\RecommendationStore: ~
+    App\Recommendation\RecommendationTracker: ~
+    App\Recommendation\SyncRecommendationsCommand: ~

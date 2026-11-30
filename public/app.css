@@ -72,6 +72,23 @@ dd:last-child { margin-bottom: 0; }
 .daily-brief li a { display: block; }
 .daily-brief summary { cursor: pointer; }
 
+#recommendations .ops-metadata { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+#recommendations .ops-records > li > p { margin: .25rem 0; }
+.recommendation-form { display: grid; gap: .5rem; max-width: 30rem; }
+.recommendation-form textarea {
+    width: 100%;
+    border: 1px solid #7f919e;
+    border-radius: .375rem;
+    padding: .55rem .75rem;
+    font: inherit;
+    resize: vertical;
+}
+.recommendation-form input[type="date"] { justify-self: start; max-width: 100%; }
+.recommendation-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.recommendation-defer { margin-top: 1rem; }
+.recommendation-defer summary { cursor: pointer; }
+.recommendation-defer form { margin-top: .75rem; }
+
 .search-table { overflow-x: auto; margin: .5rem 0 1rem; }
 .search-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .search-table th, .search-table td { padding: .5rem; border-bottom: 1px solid #d4dee4; text-align: right; }

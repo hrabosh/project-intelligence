@@ -8,6 +8,7 @@ use App\Brief\DailyBriefStore;
 use App\Operations\OperationsStore;
 use App\Project\Project;
 use App\Project\ProjectRepository;
+use App\Recommendation\RecommendationStore;
 use App\SearchConsole\SearchConsoleStore;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,7 @@ final class ProjectController extends AbstractController
         private readonly OperationsStore $operations,
         private readonly SearchConsoleStore $searchConsole,
         private readonly DailyBriefStore $dailyBriefs,
+        private readonly RecommendationStore $recommendations,
     ) {
     }
 
@@ -35,6 +37,7 @@ final class ProjectController extends AbstractController
                 'operations' => null,
                 'searchConsole' => null,
                 'dailyBrief' => null,
+                'recommendations' => [],
             ]);
         }
 
@@ -56,6 +59,7 @@ final class ProjectController extends AbstractController
             'operations' => $this->operations->dashboard($project),
             'searchConsole' => $this->searchConsole->dashboard($project),
             'dailyBrief' => $this->dailyBriefs->latest($project),
+            'recommendations' => $this->recommendations->forProject($project),
         ]);
     }
 }

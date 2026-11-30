@@ -7,7 +7,7 @@ namespace App\Brief;
 /**
  * @phpstan-import-type Finding from BriefEvidence
  * @phpstan-import-type BriefInput from BriefEvidence
- * @phpstan-type Entry array{text:string,source:string,snapshot_id:int,period:array<string,string>}
+ * @phpstan-type Entry array{text:string,source:string,snapshot_id:int,period:array<string,string>,template?:string}
  * @phpstan-type Presentation array{observations:list<Entry>,hypotheses:list<Entry>,recommendations:list<Entry>,gaps:list<string>}
  */
 final class BriefPresentation
@@ -131,7 +131,11 @@ final class BriefPresentation
                     return null;
                 }
                 $seen[$item->ref] = true;
-                $entries[] = $this->entry($fact, $text);
+                $entry = $this->entry($fact, $text);
+                if ($type === 'recommendations') {
+                    $entry['template'] = $item->template;
+                }
+                $entries[] = $entry;
             }
 
             if ($type !== 'observations' || $entries !== []) {

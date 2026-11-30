@@ -62,3 +62,8 @@ services:
     App\Ga4\CollectGa4Handler: ~
     App\Ga4\ConfigureGa4Command: ~
     App\Ga4\TickGa4Command: ~
+
+    App\ProductMetrics\ProductMetricsStore: ~
+    App\ProductMetrics\ProductMetricsRead: ~
+    App\ProductMetrics\ConfigureProductMetricsCommand: ~
+    App\ProductMetrics\RotateProductMetricsTokenCommand: ~

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Brief\DailyBriefStore;
 use App\Ga4\Ga4Store;
 use App\Operations\OperationsStore;
+use App\ProductMetrics\ProductMetricsRead;
 use App\Project\Project;
 use App\Project\ProjectRepository;
 use App\Recommendation\RecommendationStore;
@@ -23,6 +24,7 @@ final class ProjectController extends AbstractController
         private readonly SearchConsoleStore $searchConsole,
         private readonly DailyBriefStore $dailyBriefs,
         private readonly Ga4Store $ga4,
+        private readonly ProductMetricsRead $productMetrics,
         private readonly RecommendationStore $recommendations,
     ) {
     }
@@ -40,6 +42,7 @@ final class ProjectController extends AbstractController
                 'searchConsole' => null,
                 'dailyBrief' => null,
                 'ga4' => null,
+                'productMetrics' => [],
                 'recommendations' => [],
             ]);
         }
@@ -63,6 +66,7 @@ final class ProjectController extends AbstractController
             'searchConsole' => $this->searchConsole->dashboard($project),
             'dailyBrief' => $this->dailyBriefs->latest($project),
             'ga4' => $this->ga4->dashboard($project),
+            'productMetrics' => $this->productMetrics->dashboard($project),
             'recommendations' => $this->recommendations->forProject($project),
         ]);
     }

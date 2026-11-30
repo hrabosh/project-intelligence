@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project Intelligence product metrics intake v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dataset", "definition_version", "revision", "period", "completeness", "metrics"],
+  "properties": {
+    "dataset": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}$"},
+    "definition_version": {"$ref": "#/$defs/version"},
+    "revision": {"$ref": "#/$defs/version"},
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "timezone"],
+      "properties": {
+        "start": {"type": "string", "format": "date"},
+        "end": {"type": "string", "format": "date"},
+        "timezone": {"type": "string", "minLength": 1, "maxLength": 64}
+      }
+    },
+    "completeness": {"enum": ["complete", "partial"]},
+    "metrics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {"$ref": "#/$defs/metric"}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"completeness": {"const": "complete"}}},
+      "then": {"properties": {"metrics": {"items": {"properties": {"value": {"type": "integer"}}}}}}
+    }
+  ],
+  "$defs": {
+    "version": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "unit", "value"],
+      "properties": {
+        "metric": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}$"},
+        "unit": {"type": "string", "pattern": "^(count|minor_[A-Z]{3})$"},
+        "value": {"type": ["integer", "null"], "minimum": -9007199254740991, "maximum": 9007199254740991},
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"platform": {"enum": ["web", "ios", "android"]}}
+        }
+      },
+      "if": {"properties": {"unit": {"const": "count"}}},
+      "then": {"properties": {"value": {"minimum": 0}}}
+    }
+  }
+}

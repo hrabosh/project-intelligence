@@ -1,0 +1,19 @@
+{% import '_search_console_format.html.twig' as dates %}
+
+{% for dataset in datasets %}
+    <h4>{{ dataset.dataset }}</h4>
+    {% if dataset.state == 'missing' %}
+        <p>Do uzávěrky nedorazily podklady.</p>
+    {% else %}
+        <p>{{ dates.date(dataset.period_start) }} ({{ dataset.source_timezone }}).
+            <a href="{{ path('app_product_metrics_evidence', {slug: project.slug, id: dataset.id}) }}">Podklady č. {{ dataset.id }} · revize {{ dataset.revision }}</a>
+        </p>
+        {% if dataset.state == 'complete' %}
+            {{ include('_product_metrics_values.html.twig', {snapshot: dataset}, with_context: false) }}
+        {% elseif dataset.state == 'stale' %}
+            <p>Pro poslední ukončený den zdroje chybí podklady.</p>
+        {% else %}
+            <p>Zdroj oznámil částečná data.</p>
+        {% endif %}
+    {% endif %}
+{% endfor %}

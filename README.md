@@ -2,7 +2,7 @@
 
 Samostatný přehled pro majitele více softwarových produktů. Spojí provozní a obchodní data, ukáže jejich stáří a každý den připraví podložený souhrn s několika konkrétními doporučeními.
 
-**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack, srovnání organického vyhledávání ze Search Console, návštěvnost a klíčové události z GA4 a denní přehled s volitelnou AI interpretací. Konektory ověřujeme na syntetických odpovědích.
+**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack, srovnání organického vyhledávání ze Search Console, návštěvnost a klíčové události z GA4, příjem produktových metrik a denní přehled s volitelnou AI interpretací. Konektory ověřujeme na syntetických odpovědích.
 
 ## Co stavíme
 
@@ -12,7 +12,7 @@ Samostatný přehled pro majitele více softwarových produktů. Spojí provozn�
 - Doporučení se stavem a historií, aby se stejné nevyřešené téma neopakovalo každý den jako nové.
 - Použití s dalšími produkty bez závislosti na jejich frameworku nebo produkční databázi.
 
-První použitelná část zobrazí data Better Stack a pravidlový denní přehled. Následuje Search Console a AI interpretace. Další etapa přidá vlastní produktové a obchodní metriky. Cloudflare, Keyword Planner a další zdroje mají samostatné navazující etapy.
+První použitelná část zobrazí data Better Stack a pravidlový denní přehled. Následuje Search Console a AI interpretace. Cloudflare, Keyword Planner a další zdroje mají samostatné navazující etapy.
 
 ## Dokumentace
 
@@ -157,6 +157,39 @@ Výsledek ovlivňuje souhlas s analytikou a nastavení filtru interního provozu
 
 Pro ověření proti živému účtu načtěte jedno dokončené období přiřazené property. V rozhraní GA4 zvolte stejnou property, časové období a metriky a zkontrolujte i omezení zobrazená ve zdroji. Výsledek porovnání zaznamenejte bez přístupových údajů a soukromých metrik.
 
+## Agregáty vlastních produktů
+
+`POST /api/v1/product-metrics` přijímá denní agregáty přes JSON. Přístupový klíč v hlavičce `Authorization: Bearer …` určuje projekt i dataset. JSON obsahuje identifikátor datasetu. Server ho porovná s klíčem. Přístupový klíč vydává konzole. V databázi zůstává jeho hash a při rotaci předchozí klíč ihned přestane platit. Mimo localhost použijte HTTPS a klíč uložte do správce tajných údajů odesílatele. [JSON Schema v1](docs/product-metrics.v1.schema.json)
+
+Každý dataset má časové pásmo a 1 až 10 povolených metrik. Použijte kanonický název pásma IANA nebo platný název začínající `Etc/`. Definice metriky obsahuje jednotku a způsob výpočtu. `sum` znamená součet za den a `end_of_day` stav na konci dne. Produkt vypočte agregát před odesláním. Jednotka `count` přijímá nezáporná celá čísla. Jednotka `minor_EUR` označuje eurocenty a může obsahovat zápornou hodnotu. Další měnu deklarujte ve tvaru `minor_XXX`. Čísla posílejte jako celá čísla JSON bez desetinné části, exponentu a uvozovek. Volitelný rozměr `platform` povoluje hodnoty `web`, `ios` a `android` pro metriku s touto volbou. Řádek bez rozměru je hodnota za celý dataset. Aplikace nesčítá jednotlivé platformy do celku.
+
+Příklad se dvěma syntetickými produkty vyžaduje spuštěnou aplikaci a provedené migrace. První produkt počítá registrace a stav aktivních účtů. Druhý posílá čisté inkaso a stav zveřejněných položek katalogu. Zadejte vlastní datum pro ukončený den, pokud datum ve vzorovém souboru ještě neuplynulo v pásmu zdroje. [Produkt SaaS](tests/Fixtures/ProductMetrics/saas.json) · [Produkt Katalog](tests/Fixtures/ProductMetrics/catalog.json)
+
+```sh
+docker compose run --rm app php bin/console app:project:add vzor-saas "Syntetický SaaS"
+docker compose run --rm app php bin/console app:project:add vzor-katalog "Syntetický katalog" UTC
+docker compose run --rm app php bin/console app:product-metrics:configure vzor-saas saas Europe/Prague 1 --metric=registrations:count:sum:platform --metric=active_accounts:count:end_of_day
+docker compose run --rm app php bin/console app:product-metrics:configure vzor-katalog catalog Etc/UTC 1 --metric=net_collections:minor_EUR:sum --metric=published_listings:count:end_of_day
+saas_token=$(docker compose run --rm -T app php bin/console app:product-metrics:rotate-token vzor-saas saas)
+catalog_token=$(docker compose run --rm -T app php bin/console app:product-metrics:rotate-token vzor-katalog catalog)
+
+printf 'header = "Authorization: Bearer %s"\n' "$saas_token" | curl --config - --fail-with-body --silent --show-error \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: 8f2663e416dde5e6652fde6e9c15993c4de63db73ba3a8a682c48cd0075942e5' \
+  --data-binary @tests/Fixtures/ProductMetrics/saas.json http://127.0.0.1:8080/api/v1/product-metrics
+printf 'header = "Authorization: Bearer %s"\n' "$catalog_token" | curl --config - --fail-with-body --silent --show-error \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: ce165ab4c5f63ca7340cea5ddd46e13ebdd9094ba35fdf2ff811a6b4604ca788' \
+  --data-binary @tests/Fixtures/ProductMetrics/catalog.json http://127.0.0.1:8080/api/v1/product-metrics
+
+unset saas_token catalog_token
+```
+
+- `period.start` je první den v pásmu datasetu. `period.end` je následující den a do intervalu nepatří. První revize datasetu za každý den má číslo 1. Oprava používá následující celé číslo a vlastní `Idempotency-Key`. Při změně významu, jednotky, rozměrů nebo pásma zvyšte také `definition_version` v konfiguraci.
+- `complete` znamená, že zdroj považuje dodané hodnoty za úplné. `partial` umožňuje použít `null` pro neznámou hodnotu. Chybějící kombinace metriky a rozměru zůstává neznámá. Dashboard nulu z částečných podkladů zobrazí jako nedostupnou. Denní přehled uchová revizi a definice platné v okamžiku uzávěrky. Částečné nebo starší podklady označí a nevyvodí z nich změnu.
+- `Idempotency-Key` obsahuje 64 malých hexadecimálních znaků. Vygenerujte 32 náhodných bajtů a zapište je hexadecimálně. Server z klíče ukládá pouze hash. Opakujte stejný klíč při pokusu o doručení stejné revize. Nový záznam vrací HTTP `201`. Opakování vrací `200` a stejné `snapshot_id` a `revision`. Jiný obsah pod stejným klíčem, přepsání existující revize nebo přeskočená revize vrátí `409`. Starší revize zůstávají dostupné přes původní odkazy.
+- Požadavek má nejvýše 32 KiB a 40 unikátních kombinací metriky a rozměru. Server odmítá neznámá pole a nepovolené kombinace. Pole s identifikátory zákazníků, osobními údaji, IP adresami, dokumenty a volnými texty do kontraktu nepatří. Chybný klíč vrací `401`, jiný dataset `403`, neplatný JSON `400`, příliš velký požadavek `413`, jiný formát `415` a neplatné hodnoty `422`.
+
+Oba vzory ověřují serverový kontrakt se syntetickými daty. Přenositelnost proti skutečným produktům se ověří po připojení dvou samostatných odesílatelů ve vlastních repozitářích.
+
 ## Denní přehled s volitelnou AI
 
 Profil `operations` zařazuje nejnovější denní přehled připojených projektů od 08:10 v jejich místním pásmu. Pravidlový přehled vzniká i při vypnuté AI. Každá položka odkazuje na uložené podklady a ukazuje jejich vlastní období. Jeden místní den projektu má jeden běh. Opakovaný příkaz nebo obnovení stránky nový požadavek na model nevytvoří.
@@ -166,7 +199,7 @@ docker compose run --rm app php bin/console app:brief:tick novy-projekt
 docker compose --profile operations up -d worker scheduler
 ```
 
-Model dostává vybrané číselné metriky, období, reference a stav podkladů. Vybere pozorování, hypotézy a nejvýše tři návrhy z povolených formulací. Aplikace ověří reference a doplní skutečné hodnoty. Vstupní texty monitorů, názvy projektů, hledané dotazy, názvy klíčových událostí GA4 a přístupové údaje se do zadání modelu nepřenášejí. Hodnoty klíčových událostí vykresluje aplikace přímo z podkladů.
+Model dostává vybrané číselné metriky, období, reference a stav podkladů. Vybere pozorování, hypotézy a nejvýše tři návrhy z povolených formulací. Aplikace ověří reference a doplní skutečné hodnoty. Vstupní texty monitorů, názvy projektů, hledané dotazy, názvy klíčových událostí GA4 a přístupové údaje se do zadání modelu nepřenášejí. Hodnoty klíčových událostí a produktové metriky vykresluje aplikace přímo z podkladů.
 
 AI je výchozí vypnutá. Pro zapnutí vložte vyhrazený klíč OpenAI API a kladný rozpočet do místního ignorovaného souboru `.env.ai`. Soubor zpřístupněte jen vlastníkovi. Následující rozpočet odpovídá 0,05 USD za kalendářní den v UTC pro všechny projekty aplikace dohromady.
 
@@ -216,7 +249,7 @@ docker compose run --rm --no-deps app composer check
 docker compose run --rm app composer test
 ```
 
-`composer check` kontroluje PHP, konfiguraci Symfony, Twig a typy pomocí PHPStanu. PHPUnit ověřuje přihlášení, izolaci projektů, částečný import včetně GA4, frontu, denní přehled, verzování podkladů a sledování doporučení. Testy používají syntetické údaje a vlastní testovací heslo. GitHub Actions spouští stejné kontroly při otevření a aktualizaci PR a po změně větve `main`.
+`composer check` kontroluje PHP, konfiguraci Symfony, Twig a typy pomocí PHPStanu. PHPUnit ověřuje přihlášení, izolaci projektů, částečný import včetně GA4, příjem produktových metrik, frontu, denní přehled, verzování podkladů a sledování doporučení. Testy používají syntetické údaje a vlastní testovací heslo. GitHub Actions spouští stejné kontroly při otevření a aktualizaci PR a po změně větve `main`.
 
 ## Rozsah první verze
 

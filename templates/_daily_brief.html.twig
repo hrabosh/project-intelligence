@@ -67,6 +67,11 @@
             </ul>
         {% endif %}
 
+        {% if brief.product_metrics %}
+            <h3>Produktové metriky</h3>
+            {{ include('_brief_product_metrics.html.twig', {datasets: brief.product_metrics, project: project}, with_context: false) }}
+        {% endif %}
+
         {% if brief.ga4_snapshot_id is not null %}
             <p><a href="{{ path('app_ga4_evidence', {slug: project.slug, id: brief.ga4_snapshot_id}) }}">Podklady GA4 pro tento běh</a></p>
         {% endif %}

@@ -1,0 +1,30 @@
+{% macro unit(unit) %}{{ unit == 'count' ? 'počet' : unit|slice(6) ~ ' · nejmenší měnové jednotky' }}{% endmacro %}
+
+<div class="search-table">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Metrika</th>
+                <th scope="col">Rozsah</th>
+                <th scope="col">Jednotka</th>
+                <th scope="col">Hodnota</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in snapshot.metrics %}
+                <tr>
+                    <th scope="row">{{ entry.metric }}</th>
+                    <td>{{ entry.dimensions.platform ?? 'Celý dataset' }}</td>
+                    <td>{{ _self.unit(entry.unit) }}</td>
+                    <td>
+                        {% if entry.value is null or (snapshot.completeness == 'partial' and entry.value == 0) %}
+                            Nedostupné
+                        {% else %}
+                            {{ entry.value|number_format(0, ',', ' ') }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

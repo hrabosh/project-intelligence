@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Brief;
 
 use App\Ga4\Ga4Period;
+use App\ProductMetrics\ProductMetricsRead;
 use App\SearchConsole\SearchConsolePeriod;
 use Doctrine\DBAL\Connection;
 
 /**
+ * @phpstan-import-type BriefSource from ProductMetricsRead
  * @phpstan-type Finding array{ref:string,kind:string,source:string,snapshot_id:int,period:array<string,string>,values:array<string,int|string>}
  * @phpstan-type BriefInput array{report_date:string,project_timezone:string,findings:list<Finding>,gaps:list<string>}
  */
@@ -16,11 +18,11 @@ final class BriefEvidence
 {
     public const int INPUT_VERSION = 2;
 
-    public function __construct(private readonly Connection $db)
+    public function __construct(private readonly Connection $db, private readonly ProductMetricsRead $productMetrics)
     {
     }
 
-    /** @return array{input:BriefInput,ops_id:?int,search_id:?int,ga4_id:?int} */
+    /** @return array{input:BriefInput,ops_id:?int,search_id:?int,ga4_id:?int,product_metrics:list<BriefSource>} */
     public function load(string $projectId, string $date, string $timezone, \DateTimeImmutable $cutoff, ?string $searchGeneration, ?string $ga4Generation = null): array
     {
         $findings = [];
@@ -87,6 +89,7 @@ final class BriefEvidence
             'ops_id' => $opsId,
             'search_id' => $searchId,
             'ga4_id' => $ga4Id,
+            'product_metrics' => $this->productMetrics->atCutoff($projectId, $cutoff),
         ];
     }
 

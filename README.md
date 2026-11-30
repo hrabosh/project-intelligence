@@ -2,7 +2,7 @@
 
 Samostatný přehled pro majitele více softwarových produktů. Spojí provozní a obchodní data, ukáže jejich stáří a každý den připraví podložený souhrn s několika konkrétními doporučeními.
 
-**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack a srovnání organického vyhledávání ze Search Console. Konektory ověřujeme na syntetických odpovědích.
+**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack a srovnání organického vyhledávání ze Search Console a denní přehled s volitelnou AI interpretací. Konektory ověřujeme na syntetických odpovědích.
 
 ## Co stavíme
 
@@ -123,6 +123,34 @@ docker compose run --rm app php bin/console app:search-console:queue novy-projek
 ```
 
 V detailu podkladů jsou property, typ, filtry, obě období a doložené dny. Při porovnání s rozhraním Search Console zvolte stejné filtry a dokončená období. Souhrn používá dotaz agregovaný podle property. Stránky používají agregaci podle URL a dotazy jsou výběr podle kliknutí. API může kvůli interním limitům nebo anonymizaci vrátit méně detailů. Aplikace omezuje každý detail na 200 řádků, označí případný překryv stránek a chybějící řádek nepoužije jako nulu. [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
+
+## Denní přehled s volitelnou AI
+
+Profil `operations` zařazuje nejnovější denní přehled připojených projektů od 08:10 v jejich místním pásmu. Pravidlový přehled vzniká i při vypnuté AI. Každá položka odkazuje na uložené podklady a ukazuje jejich vlastní období. Jeden místní den projektu má jeden běh. Opakovaný příkaz nebo obnovení stránky nový požadavek na model nevytvoří.
+
+```sh
+docker compose run --rm app php bin/console app:brief:tick novy-projekt
+docker compose --profile operations up -d worker scheduler
+```
+
+Model dostává vybrané číselné metriky, období, reference a stav podkladů. Vybere pozorování, hypotézy a nejvýše tři návrhy z povolených formulací. Aplikace ověří reference a doplní skutečné hodnoty. Vstupní texty monitorů, názvy projektů, hledané dotazy a přístupové údaje se do zadání modelu nepřenášejí.
+
+AI je výchozí vypnutá. Pro zapnutí vložte vyhrazený klíč OpenAI API a kladný rozpočet do místního ignorovaného souboru `.env.ai`. Soubor zpřístupněte jen vlastníkovi. Následující rozpočet odpovídá 0,05 USD za kalendářní den v UTC pro všechny projekty aplikace dohromady.
+
+```dotenv
+DAILY_AI_ENABLED=1
+OPENAI_API_KEY=<klíč projektu OpenAI API>
+DAILY_AI_BUDGET_MICROS=50000
+DAILY_AI_CONCURRENCY=1
+```
+
+Po změně nastavení znovu vytvořte worker.
+
+```sh
+docker compose --profile operations up -d --force-recreate worker
+```
+
+Aplikace pro každý požadavek předem rezervuje odhad 14 592 miliontin USD. Používá model `gpt-5.4-mini-2026-03-17` a standardní sazbu bez slev. Pokud API vrátí spotřebu, aplikace uloží odhad z těchto hodnot. Nejasný výsledek zachová celou rezervu pro daný den. Jde o aplikační odhad podle verze ceníku, nezávislý na fakturaci poskytovatele. Současně běží nejvýše `DAILY_AI_CONCURRENCY` požadavků. Limit podporuje hodnoty 1 až 32. Timeout, neplatný výstup nebo vyčerpaný limit zanechá uložený pravidlový přehled. [Model a sazby](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 
 ## Kontroly a CI
 

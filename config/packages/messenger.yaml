@@ -21,6 +21,17 @@ framework:
                     max_retries: 3
                     delay: 30000
                     max_delay: 60000
+            daily_brief:
+                dsn: 'doctrine://default'
+                options:
+                    queue_name: daily_brief
+                    auto_setup: false
+                    use_notify: false
+                retry_strategy:
+                    max_retries: 2
+                    delay: 30000
+                    max_delay: 60000
         routing:
             App\Operations\CollectOperations: operations
             App\SearchConsole\CollectSearchConsole: search_console
+            App\Brief\GenerateDailyBrief: daily_brief

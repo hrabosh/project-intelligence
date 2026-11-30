@@ -33,11 +33,13 @@ services:
         required: false
       - path: .env.search-console
         required: false
-    command: ["php", "bin/console", "messenger:consume", "operations", "search_console", "--time-limit=3600", "--memory-limit=128M"]
+      - path: .env.ai
+        required: false
+    command: ["php", "bin/console", "messenger:consume", "operations", "search_console", "daily_brief", "--time-limit=3600", "--memory-limit=128M"]
 
   scheduler:
     <<: *operations
-    command: ["sh", "-c", "while true; do php bin/console app:operations:tick; php bin/console app:search-console:tick; sleep 60; done"]
+    command: ["sh", "-c", "while true; do php bin/console app:operations:tick; php bin/console app:search-console:tick; php bin/console app:brief:tick; sleep 60; done"]
 
   db:
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7

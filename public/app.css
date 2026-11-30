@@ -67,6 +67,11 @@ dd:last-child { margin-bottom: 0; }
 .ops-records > li ul { padding-left: 1.25rem; margin-bottom: .5rem; }
 .ops-revision { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: .25rem 0 .5rem; }
 
+.daily-brief ul { padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+.daily-brief li + li { margin-block-start: .5rem; }
+.daily-brief li a { display: block; }
+.daily-brief summary { cursor: pointer; }
+
 .search-table { overflow-x: auto; margin: .5rem 0 1rem; }
 .search-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .search-table th, .search-table td { padding: .5rem; border-bottom: 1px solid #d4dee4; text-align: right; }

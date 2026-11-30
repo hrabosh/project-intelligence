@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Brief\DailyBriefStore;
 use App\Operations\OperationsStore;
 use App\Project\Project;
 use App\Project\ProjectRepository;
@@ -18,6 +19,7 @@ final class ProjectController extends AbstractController
         private readonly ProjectRepository $projects,
         private readonly OperationsStore $operations,
         private readonly SearchConsoleStore $searchConsole,
+        private readonly DailyBriefStore $dailyBriefs,
     ) {
     }
 
@@ -32,6 +34,7 @@ final class ProjectController extends AbstractController
                 'navigation' => [],
                 'operations' => null,
                 'searchConsole' => null,
+                'dailyBrief' => null,
             ]);
         }
 
@@ -52,6 +55,7 @@ final class ProjectController extends AbstractController
             'navigation' => $this->projects->listForNavigation(),
             'operations' => $this->operations->dashboard($project),
             'searchConsole' => $this->searchConsole->dashboard($project),
+            'dailyBrief' => $this->dailyBriefs->latest($project),
         ]);
     }
 }

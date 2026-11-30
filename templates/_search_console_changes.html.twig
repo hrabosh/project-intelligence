@@ -1,0 +1,39 @@
+{% import '_search_console_format.html.twig' as format %}
+
+{% if payload.changes.pages or payload.changes.queries %}
+    <p>Stránky a dotazy vycházejí z výběru, který vrátila Search Console. Pomlčka označuje neznámou hodnotu.</p>
+{% endif %}
+{% for dimension, labels in {
+    pages: {title: 'Změny kliknutí podle stránek', item: 'Stránka'},
+    queries: {title: 'Změny kliknutí podle dotazů', item: 'Dotaz'},
+} %}
+    {% set rows = attribute(payload.changes, dimension) %}
+    {% if rows %}
+        <h3 id="search-console-changes-{{ dimension }}">{{ labels.title }}</h3>
+        {% if attribute(payload.current, dimension ~ '_limited') or attribute(payload.previous, dimension ~ '_limited') %}
+            <p>Výběr dosáhl limitu řádků importu.</p>
+        {% endif %}
+        <div class="search-table" role="region" aria-labelledby="search-console-changes-{{ dimension }}" tabindex="0">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ labels.item }}</th>
+                        <th scope="col">Předchozí období</th>
+                        <th scope="col">Aktuální období</th>
+                        <th scope="col">Změna</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <th scope="row">{{ row.key }}</th>
+                            <td>{{ format.number(row.previous_clicks) }}</td>
+                            <td>{{ format.number(row.current_clicks) }}</td>
+                            <td>{{ format.number(row.delta, 0, true) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endfor %}

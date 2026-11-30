@@ -67,6 +67,15 @@ dd:last-child { margin-bottom: 0; }
 .ops-records > li ul { padding-left: 1.25rem; margin-bottom: .5rem; }
 .ops-revision { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: .25rem 0 .5rem; }
 
+.search-table { overflow-x: auto; margin: .5rem 0 1rem; }
+.search-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.search-table th, .search-table td { padding: .5rem; border-bottom: 1px solid #d4dee4; text-align: right; }
+.search-table th:first-child { min-width: 8rem; text-align: left; overflow-wrap: anywhere; }
+.search-table td { white-space: nowrap; }
+.search-console details { margin: .75rem 0; }
+.search-console details summary { cursor: pointer; }
+.search-console details > p { margin: .5rem 0; }
+
 .login { max-width: 28rem; margin-block: 2rem; padding: 1.5rem; }
 .login form { display: grid; gap: .5rem; }
 .login button { justify-self: start; margin-top: .5rem; }

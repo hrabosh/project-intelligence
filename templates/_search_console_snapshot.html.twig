@@ -1,0 +1,85 @@
+{% import '_operations_time.html.twig' as display_time %}
+{% import '_search_console_format.html.twig' as format %}
+{% set current = snapshot.payload.current %}
+{% set previous = snapshot.payload.previous %}
+{% set comparison = snapshot.payload.comparison %}
+
+<dl class="ops-metadata">
+    <div>
+        <dt>Property v Search Console</dt>
+        <dd>{{ snapshot.property }}</dd>
+    </div>
+    <div>
+        <dt>Typ vyhledávání</dt>
+        <dd>{{ snapshot.search_type }}</dd>
+    </div>
+    <div>
+        <dt>Země</dt>
+        <dd>{{ snapshot.filters.country ?? 'Všechny země' }}</dd>
+    </div>
+    <div>
+        <dt>Zařízení</dt>
+        <dd>{{ snapshot.filters.device ?? 'Všechna zařízení' }}</dd>
+    </div>
+    <div>
+        <dt>Časové pásmo měření</dt>
+        <dd>{{ snapshot.source_timezone }}</dd>
+    </div>
+    <div>
+        <dt>Uložení podkladů</dt>
+        <dd>{{ display_time.timestamp(snapshot.imported_at, project.timezone) }}</dd>
+    </div>
+    <div>
+        <dt>Aktuální období</dt>
+        <dd>{{ format.date(snapshot.current_start) }} – {{ format.date(snapshot.current_end) }}</dd>
+    </div>
+    <div>
+        <dt>Předchozí období</dt>
+        <dd>{{ format.date(snapshot.previous_start) }} – {{ format.date(snapshot.previous_end) }}</dd>
+    </div>
+</dl>
+
+<h3 id="search-console-comparison">Srovnání období</h3>
+{% if snapshot.outcome == 'incomplete' %}
+    <p class="ops-warning"><strong>Neúplný import.</strong> Aktuální období má {{ current.coverage|length }} doložených dnů, předchozí {{ previous.coverage|length }}.</p>
+{% endif %}
+{% if comparison is null %}
+    <p>Srovnání období není k dispozici.</p>
+{% endif %}
+<div class="search-table" role="region" aria-labelledby="search-console-comparison" tabindex="0">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Metrika</th>
+                <th scope="col">Předchozí období</th>
+                <th scope="col">Aktuální období</th>
+                <th scope="col">Změna</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for name, label in {clicks: 'Kliknutí', impressions: 'Imprese', ctr: 'CTR', position: 'Průměrná pozice'} %}
+                <tr>
+                    <th scope="row">{{ label }}</th>
+                    <td>{{ format.metric(previous.total, name) }}</td>
+                    <td>{{ format.metric(current.total, name) }}</td>
+                    <td>
+                        {% if comparison is null %}
+                            —
+                        {% elseif name == 'ctr' %}
+                            {{ format.number(comparison.ctr_pp, 2, true, ' p. b.') }}
+                        {% elseif name == 'position' %}
+                            {{ format.number(comparison.position, 2, true) }}
+                        {% else %}
+                            {{ format.number(attribute(comparison, name), 0, true) }}
+                            {% set percent = attribute(comparison, name ~ '_percent') %}
+                            {% if percent is not null %} ({{ format.number(percent, 2, true, ' %') }}){% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if comparison is not null and (comparison.clicks_percent is null or comparison.impressions_percent is null) %}
+    <p>Procentní změna vyžaduje nenulovou výchozí hodnotu.</p>
+{% endif %}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Project Intelligence{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('app.css') }}">
+</head>
+<body>
+<header class="shell topbar">
+    <a class="brand" href="{{ path('app_home') }}">Project Intelligence</a>
+    {% if app.user %}
+        <form method="post" action="{{ path('app_logout') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+            <button class="secondary" type="submit">Odhlásit se</button>
+        </form>
+    {% endif %}
+</header>
+{% block body %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+    "name": "hrabosh/project-intelligence",
+    "description": "Project dashboard for a single administrator",
+    "type": "project",
+    "require": {
+        "doctrine/dbal": "^4.4",
+        "doctrine/doctrine-bundle": "^2.18",
+        "doctrine/doctrine-migrations-bundle": "^3.4",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
+        "php": "~8.4.0",
+        "symfony/asset": "~7.4.0",
+        "symfony/console": "~7.4.0",
+        "symfony/flex": "^2",
+        "symfony/framework-bundle": "~7.4.0",
+        "symfony/rate-limiter": "~7.4.0",
+        "symfony/security-bundle": "~7.4.0",
+        "symfony/security-csrf": "~7.4.0",
+        "symfony/twig-bundle": "~7.4.0",
+        "symfony/uid": "~7.4.0",
+        "symfony/yaml": "~7.4.0",
+        "twig/twig": "^3.21"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^12.5",
+        "symfony/browser-kit": "~7.4.0",
+        "symfony/css-selector": "~7.4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/",
+            "DoctrineMigrations\\": "migrations/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.28"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "symfony/flex": true
+        }
+    },
+    "scripts": {
+        "check": [
+            "@php -l bin/console",
+            "@php -l bin/generate-local-env",
+            "@php bin/console lint:container",
+            "@php bin/console lint:twig templates",
+            "phpstan analyse --no-progress"
+        ],
+        "test": "phpunit"
+    },
+    "extra": {
+        "symfony": {
+            "require": "7.4.*"
+        }
+    }
+}

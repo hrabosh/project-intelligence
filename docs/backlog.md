@@ -1,6 +1,6 @@
 # Výchozí backlog
 
-Stav: žádný z níže uvedených implementačních úkolů zatím není v tomto repozitáři hotový. ID `PI-001` až `PI-007` jsou plánovací identifikátory, nikoli čísla GitHub issues. Pokud je založené odpovídající issue, jeho stav určuje aktuální průběh práce.
+ID `PI-001` až `PI-007` označují úkoly v plánu. Aktuální stav práce najdeš v odpovídajícím GitHub issue.
 
 ## GitHub issues
 

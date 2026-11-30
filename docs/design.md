@@ -23,7 +23,7 @@ První instalace má jednoho správce a více projektů. Veřejná registrace, p
 | Oblast | Rozhodnutí a důvod |
 | --- | --- |
 | Nasazení | Samostatná aplikace s vlastní databází a přístupovými údaji; dostupnost produktů na ní nesmí záviset. |
-| Backend | PHP 8.4 a Symfony 7.4 LTS jako navržený výchozí cíl. Verze závislostí a image se ověří a uzamknou v PI-001. |
+| Backend | PHP 8.4 a Symfony 7.4 LTS. Přesné verze závislostí a image jsou v `composer.lock` a konfiguraci Dockeru. |
 | Úložiště | PostgreSQL. Bez samostatného analytického skladu pro první objemy. |
 | UI | Twig a malé množství JavaScriptu podle skutečné potřeby. Samostatné SPA není podmínkou. |
 | Úlohy | Symfony Messenger s databázovým transportem při prvním asynchronním sběru. Plánování zavést v PI-002; na startu není nutný Redis. |

@@ -18,6 +18,7 @@
                 <dt>Identifikátor projektu</dt>
                 <dd id="project-id">{{ project.id }}</dd>
             </dl>
+            {{ include('_recommendations.html.twig', {project: project, recommendations: recommendations}, with_context: false) }}
             {{ include('_daily_brief.html.twig', {project: project, brief: dailyBrief}, with_context: false) }}
             {{ include('_operations_dashboard.html.twig', {project: project, operations: operations}, with_context: false) }}
             {{ include('_search_console_dashboard.html.twig', {project: project, searchConsole: searchConsole}, with_context: false) }}

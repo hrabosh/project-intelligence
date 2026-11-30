@@ -1,0 +1,25 @@
+{% macro status(value) -%}
+    {%- set labels = {
+        new: 'Nové',
+        accepted: 'Přijaté',
+        deferred: 'Odložené',
+        rejected: 'Odmítnuté',
+        done: 'Dokončeno',
+    } -%}
+    {{- labels[value] -}}
+{%- endmacro %}
+
+{% macro condition(value) -%}
+    {%- set labels = {active: 'Podmínka splněna', cleared: 'Podmínka nesplněna'} -%}
+    {{- labels[value] -}}
+{%- endmacro %}
+
+{% macro evidence(source, snapshot_id, slug) -%}
+    {%- set sources = {
+        operations: {route: 'app_operations_evidence', label: 'Podklady Better Stack'},
+        search_console: {route: 'app_search_console_evidence', label: 'Podklady Search Console'},
+    } -%}
+    {%- if source is not null and snapshot_id is not null -%}
+        <a href="{{ path(sources[source].route, {slug: slug, id: snapshot_id}) }}">{{ sources[source].label }} č. {{ snapshot_id }}</a>
+    {%- endif -%}
+{%- endmacro %}

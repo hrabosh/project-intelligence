@@ -152,6 +152,24 @@ docker compose --profile operations up -d --force-recreate worker
 
 Aplikace pro každý požadavek předem rezervuje odhad 14 592 miliontin USD. Používá model `gpt-5.4-mini-2026-03-17` a standardní sazbu bez slev. Pokud API vrátí spotřebu, aplikace uloží odhad z těchto hodnot. Nejasný výsledek zachová celou rezervu pro daný den. Jde o aplikační odhad podle verze ceníku, nezávislý na fakturaci poskytovatele. Současně běží nejvýše `DAILY_AI_CONCURRENCY` požadavků. Limit podporuje hodnoty 1 až 32. Timeout, neplatný výstup nebo vyčerpaný limit zanechá uložený pravidlový přehled. [Model a sazby](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 
+## Sledování doporučení
+
+Sekce **Doporučení** spojuje opakovaný problém do jednoho záznamu s historií. Záznam rozlišuje typ problému a měřený rozsah v daném projektu. Formulace z denního přehledu jeho identitu nemění. První záznam vznikne z ověřeného AI návrhu. Další podklady aktualizují už sledovaný stav i při vypnuté AI.
+
+V detailu správce může doporučení přijmout, odmítnout nebo odložit na budoucí datum v pásmu projektu. Přijaté doporučení lze označit za dokončené. U rozhodnutí lze uvést důvod. Historie uchovává rozhodnutí, změny měřeného stavu a odkazy na konkrétní podklady. Dokončení potvrzuje rozhodnutí správce. Změnu sledované metriky ukazují podklady samostatně.
+
+- Odložení trvá do zvoleného data. Doporučení se znovu otevře až po novějším doložení trvajícího problému v přehledu k tomuto datu nebo později.
+- Odmítnuté nebo dokončené doporučení zůstává uzavřené během stejného výskytu. Nový výskyt vyžaduje doložené odeznění a další novější podklady o návratu problému. Jeho historie zůstává u stejného záznamu.
+- U dostupnosti se sleduje konkrétní monitor. Odeznění potvrzuje jeho čerstvá úspěšná kontrola. Nový návrh z denního přehledu lze převzít pro první nedostupný monitor podle stabilního ID. U opakovaných incidentů jde o pokles pod práh v novějším úplném období. U SEO jde o změnu směru nebo návrat na stejnou hodnotu v novějším úplném srovnání. Chybějící údaje, pozastavené kontroly a opravy stejného měřeného období samy odeznění nepotvrzují. Oprava aktualizuje odkaz a zůstává v historii.
+
+Plánovač v profilu `operations` průběžně zpracuje dokončené přehledy v pořadí jejich místních dat. Pokud se ještě dokončuje starší běh projektu, novější přehled na něj počká. Příkaz lze spustit i ručně.
+
+```sh
+docker compose run --rm app php bin/console app:recommendations:sync
+```
+
+Historie doporučení začíná přehledy dokončenými po zavedení této funkce. Starší denní přehledy zůstávají uložené.
+
 ## Kontroly a CI
 
 Z kořene repozitáře sestavte image, spusťte databázi a připravte samostatnou databázi `project_test`.
@@ -165,7 +183,7 @@ docker compose run --rm --no-deps app composer check
 docker compose run --rm app composer test
 ```
 
-`composer check` kontroluje PHP, konfiguraci Symfony, Twig a typy pomocí PHPStanu. PHPUnit ověřuje přihlášení, izolaci projektů, částečný import, frontu, denní přehled a verzování podkladů. Testy používají syntetické údaje a vlastní testovací heslo. GitHub Actions spouští stejné kontroly při otevření a aktualizaci PR a po změně větve `main`.
+`composer check` kontroluje PHP, konfiguraci Symfony, Twig a typy pomocí PHPStanu. PHPUnit ověřuje přihlášení, izolaci projektů, částečný import, frontu, denní přehled, verzování podkladů a sledování doporučení. Testy používají syntetické údaje a vlastní testovací heslo. GitHub Actions spouští stejné kontroly při otevření a aktualizaci PR a po změně větve `main`.
 
 ## Rozsah první verze
 

@@ -1,0 +1,37 @@
+{% import '_recommendation_format.html.twig' as format %}
+{% import '_search_console_format.html.twig' as display_date %}
+{% import '_operations_time.html.twig' as display_time %}
+
+<section class="ops-section" id="recommendations" aria-labelledby="recommendations-title">
+    <h2 id="recommendations-title">Doporučení projektu</h2>
+    {% if recommendations %}
+        <ul class="ops-records">
+            {% for recommendation in recommendations %}
+                <li>
+                    <h3><a href="{{ path('app_recommendation_detail', {slug: project.slug, id: recommendation.id}) }}">{{ recommendation.title }}</a></h3>
+                    <p>{{ recommendation.subject_label }}</p>
+                    <dl class="ops-metadata">
+                        <div><dt>Priorita</dt><dd>{{ recommendation.priority }}</dd></div>
+                        <div>
+                            <dt>Stav doporučení</dt>
+                            <dd>
+                                {{ format.status(recommendation.status) }}
+                                {% if recommendation.deferred_until is not null %}
+                                    do {{ display_date.date(recommendation.deferred_until) }}
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Poslední doložený stav</dt>
+                            <dd>{{ format.condition(recommendation.condition) }}<br>
+                                {{ display_time.timestamp(recommendation.last_observed_at, recommendation.evidence_source == 'search_console' ? 'America/Los_Angeles' : project.timezone) }}
+                            </dd>
+                        </div>
+                    </dl>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Projekt zatím nemá žádná doporučení.</p>
+    {% endif %}
+</section>

@@ -33,6 +33,19 @@ final class BriefPresentation
         'search_missing' => 'Search Console zatím nemá úplné srovnání pro tento běh.',
         'search_stale' => 'Poslední úplné období Search Console je starší než pět dnů v pásmu zdroje.',
         'search_incomplete' => 'Novější import ze Search Console se nepodařilo dokončit.',
+        'ga4_missing' => 'Pro tento běh chybí import GA4.',
+        'ga4_failed' => 'Poslední odpovídající import GA4 selhal.',
+        'ga4_stale' => 'GA4 zatím nemá hodnoty pro očekávané období.',
+        'ga4_metadata_missing' => 'GA4 neposkytlo metadata potřebná k ověření pásma zdroje.',
+        'ga4_missing_days' => 'GA4 neposkytlo hodnoty za všechny dny sledovaných období.',
+        'ga4_missing_total' => 'Chybí celková hodnota návštěv z GA4.',
+        'ga4_missing_events' => 'GA4 pro některou sledovanou klíčovou událost nevrátilo hodnotu.',
+        'ga4_empty' => 'GA4 označilo některý výstup jako prázdný.',
+        'ga4_truncated' => 'Část odpovědi GA4 je zkrácená.',
+        'ga4_thresholded' => 'Na část odpovědi GA4 může mít vliv prahování.',
+        'ga4_sampled' => 'Část odpovědi GA4 vychází ze vzorku.',
+        'ga4_restricted' => 'Na část odpovědi GA4 platí omezení přístupu k metrikám.',
+        'ga4_other_row' => 'GA4 sloučilo část dat do řádku „ostatní“.',
     ];
 
     /** @param BriefInput $input
@@ -40,6 +53,7 @@ final class BriefPresentation
      */
     public function modelInput(array $input): array
     {
+        $input['findings'] = $this->modelFindings($input);
         foreach ($input['findings'] as &$finding) {
             $choices = $this->choices($finding);
             $finding['hypotheses'] = $choices[0] === null ? [] : [$choices[0]];
@@ -55,7 +69,7 @@ final class BriefPresentation
      */
     public function schema(array $input): array
     {
-        $refs = array_column($input['findings'], 'ref');
+        $refs = array_column($this->modelFindings($input), 'ref');
         $properties = [];
         foreach (['observations' => ['fact'], 'hypotheses' => array_keys(self::HYPOTHESES), 'recommendations' => array_keys(self::RECOMMENDATIONS)] as $type => $templates) {
             $properties[$type] = [
@@ -102,7 +116,7 @@ final class BriefPresentation
             return null;
         }
 
-        $findings = array_column($input['findings'], null, 'ref');
+        $findings = array_column($this->modelFindings($input), null, 'ref');
         $rendered = $this->fallback($input);
         foreach (self::LIMITS as $type => $limit) {
             $items = $model->$type ?? null;
@@ -138,12 +152,28 @@ final class BriefPresentation
                 $entries[] = $entry;
             }
 
+            if ($type === 'observations' && $entries !== []) {
+                foreach ($input['findings'] as $fact) {
+                    if ($fact['source'] === 'ga4' && !isset($seen[$fact['ref']])) {
+                        $entries[] = $this->entry($fact, $this->fact($fact));
+                    }
+                }
+            }
             if ($type !== 'observations' || $entries !== []) {
                 $rendered[$type] = $entries;
             }
         }
 
         return $rendered;
+    }
+
+    /** @param BriefInput $input
+     *  @return list<Finding>
+     */
+    private function modelFindings(array $input): array
+    {
+        // Configured event names and counts are rendered deterministically and do not need model input.
+        return array_values(array_filter($input['findings'], static fn (array $fact): bool => $fact['kind'] !== 'ga4_key_event'));
     }
 
     /** @param Finding $fact
@@ -170,8 +200,10 @@ final class BriefPresentation
         return match ($fact['kind']) {
             'monitors_down' => sprintf('Poslední známý stav „down“ má %d z %d přiřazených monitorů.', $v['count'], $v['monitors']),
             'confirmed_incidents' => sprintf('Zdroj eviduje %d potvrzených incidentů zahájených ve sledovaném období.', $v['count']),
-            'clicks' => sprintf('Kliknutí z Google vyhledávání se změnila z %d na %d (změna %+d).', $v['previous'], $v['current'], $v['current'] - $v['previous']),
-            'impressions' => sprintf('Imprese z Google vyhledávání se změnily z %d na %d (změna %+d).', $v['previous'], $v['current'], $v['current'] - $v['previous']),
+            'clicks' => sprintf('Kliknutí z Google vyhledávání se změnila z %d na %d (změna %+d).', $v['previous'], $v['current'], (int) $v['current'] - (int) $v['previous']),
+            'impressions' => sprintf('Imprese z Google vyhledávání se změnily z %d na %d (změna %+d).', $v['previous'], $v['current'], (int) $v['current'] - (int) $v['previous']),
+            'ga4_sessions' => sprintf('GA4 zaznamenalo %d návštěv v předchozím období a %d v aktuálním období (změna %+d).', $v['previous'], $v['current'], (int) $v['current'] - (int) $v['previous']),
+            'ga4_key_event' => sprintf('GA4 pro klíčovou událost %s uvádí %s za předchozí a %s za aktuální období.', $v['event'], str_replace('.', ',', (string) $v['previous']), str_replace('.', ',', (string) $v['current'])),
             default => throw new \LogicException('Unknown brief finding.'),
         };
     }

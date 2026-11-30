@@ -1,0 +1,37 @@
+{% import '_operations_time.html.twig' as display_time %}
+
+{% set outcomes = {
+    success: 'Importováno',
+    limited: 'Importováno s omezením',
+    incomplete: 'Odpověď GA4 se nepodařilo ověřit',
+    configuration: 'Zkontrolujte přístup, property a její časové pásmo',
+    unavailable: 'GA4 je dočasně nedostupné',
+    rate_limited: 'GA4 omezilo počet požadavků',
+} %}
+<section class="ops-section" aria-labelledby="ga4-title">
+    <h2 id="ga4-title">Google Analytics 4</h2>
+    {% if not ga4.configured %}
+        <p>Projekt nemá přiřazenou GA4 property.</p>
+    {% else %}
+        <dl class="ops-metadata">
+            <div><dt>Poslední pokus o import</dt><dd>
+                {% if ga4.attempt %}
+                    {{ outcomes[ga4.attempt.outcome] }} · {{ display_time.timestamp(ga4.attempt.finished_at, project.timezone) }}
+                {% else %}
+                    Zatím neproběhl
+                {% endif %}
+            </dd></div>
+            <div><dt>Poslední uložený import</dt><dd>
+                {{ ga4.last_success_at ? display_time.timestamp(ga4.last_success_at, project.timezone) : 'Zatím neproběhl' }}
+            </dd></div>
+        </dl>
+
+        {% if ga4.snapshot %}
+            {% if ga4.stale %}<p>Zobrazené období je starší než očekávané období importu.</p>{% endif %}
+            {{ include('_ga4_snapshot.html.twig', {snapshot: ga4.snapshot}, with_context: false) }}
+            <p><a href="{{ path('app_ga4_evidence', {slug: project.slug, id: ga4.snapshot.id}) }}">Uložené podklady GA4 č. {{ ga4.snapshot.id }}</a></p>
+        {% else %}
+            <p>Pro aktuální přiřazení zatím chybí uložené podklady.</p>
+        {% endif %}
+    {% endif %}
+</section>

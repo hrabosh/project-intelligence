@@ -21,6 +21,16 @@ framework:
                     max_retries: 3
                     delay: 30000
                     max_delay: 60000
+            ga4:
+                dsn: 'doctrine://default'
+                options:
+                    queue_name: ga4
+                    auto_setup: false
+                    use_notify: false
+                retry_strategy:
+                    max_retries: 3
+                    delay: 30000
+                    max_delay: 60000
             daily_brief:
                 dsn: 'doctrine://default'
                 options:
@@ -34,4 +44,5 @@ framework:
         routing:
             App\Operations\CollectOperations: operations
             App\SearchConsole\CollectSearchConsole: search_console
+            App\Ga4\CollectGa4: ga4
             App\Brief\GenerateDailyBrief: daily_brief

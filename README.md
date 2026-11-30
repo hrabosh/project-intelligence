@@ -2,7 +2,7 @@
 
 Samostatný přehled pro majitele více softwarových produktů. Spojí provozní a obchodní data, ukáže jejich stáří a každý den připraví podložený souhrn s několika konkrétními doporučeními.
 
-**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack a srovnání organického vyhledávání ze Search Console a denní přehled s volitelnou AI interpretací. Konektory ověřujeme na syntetických odpovědích.
+**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack, srovnání organického vyhledávání ze Search Console, návštěvnost a klíčové události z GA4 a denní přehled s volitelnou AI interpretací. Konektory ověřujeme na syntetických odpovědích.
 
 ## Co stavíme
 
@@ -12,7 +12,7 @@ Samostatný přehled pro majitele více softwarových produktů. Spojí provozn�
 - Doporučení se stavem a historií, aby se stejné nevyřešené téma neopakovalo každý den jako nové.
 - Použití s dalšími produkty bez závislosti na jejich frameworku nebo produkční databázi.
 
-První použitelná část zobrazí data Better Stack a pravidlový denní přehled. Následuje Search Console a AI interpretace. GA4 a vlastní metriky přidáme po této funkční cestě. Cloudflare, Keyword Planner a další zdroje mají samostatné navazující etapy.
+První použitelná část zobrazí data Better Stack a pravidlový denní přehled. Následuje Search Console a AI interpretace. Další etapa přidá vlastní produktové a obchodní metriky. Cloudflare, Keyword Planner a další zdroje mají samostatné navazující etapy.
 
 ## Dokumentace
 
@@ -124,6 +124,39 @@ docker compose run --rm app php bin/console app:search-console:queue novy-projek
 
 V detailu podkladů jsou property, typ, filtry, obě období a doložené dny. Při porovnání s rozhraním Search Console zvolte stejné filtry a dokončená období. Souhrn používá dotaz agregovaný podle property. Stránky používají agregaci podle URL a dotazy jsou výběr podle kliknutí. API může kvůli interním limitům nebo anonymizaci vrátit méně detailů. Aplikace omezuje každý detail na 200 řádků, označí případný překryv stránek a chybějící řádek nepoužije jako nulu. [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
 
+## Google Analytics 4
+
+V Google Cloud zapněte Google Analytics Data API. Použijte OAuth účet s čtecím přístupem k dané GA4 property a s oprávněním `https://www.googleapis.com/auth/analytics.readonly`. Worker čte obnovovací token z místního ignorovaného souboru `.env.ga4`. Soubor zpřístupněte pouze vlastníkovi. [Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/properties/runReport) · [OAuth offline](https://developers.google.com/identity/protocols/oauth2/web-server#offline)
+
+```dotenv
+GA4_PROJEKT='{"client_id":"...","client_secret":"...","refresh_token":"..."}'
+```
+
+Zadejte slug existujícího projektu, číselné ID jeho GA4 property a časové pásmo z nastavení property. V GA4 ověřte, že události uvedené v `--event` jsou označené jako klíčové. Volbu lze použít nejvýše pro deset různých názvů. Bez volby se importují návštěvy.
+
+```sh
+docker compose run --rm app php bin/console app:ga4:configure novy-projekt 123456789 Europe/Prague GA4_PROJEKT --event=sign_up
+docker compose --profile operations up -d worker scheduler
+```
+
+Po změně `.env.ga4` znovu vytvořte worker. Volba `--end` zařadí nový pokus o import dvou týdnů s daným koncem v pásmu property. Shodná odpověď použije původní verzi podkladů. Opravené údaje dostanou vlastní verzi. Historický denní přehled dál odkazuje na původní podklady.
+
+```sh
+docker compose --profile operations up -d --force-recreate worker
+docker compose run --rm app php bin/console app:ga4:tick novy-projekt --end=2026-11-21
+```
+
+Plánovač zařadí jeden automatický import za kalendářní den property. Porovnává dvě sousední sedmidenní období. Po koncovém dni nechává aplikace sedm celých dnů na doplnění opožděných dat. Pásmo ověřuje proti metadatům GA4. GA4 může hodnoty později opravit. Chybějící dny a omezení odpovědi zůstávají v podkladech. Přehled použije ke srovnání návštěv jen období s doloženými dny, celkovou hodnotou a bez zjištěného omezení. Chybějící řádek události a nulu bez ověřeného pokrytí zobrazí jako nedostupnou hodnotu. [Dostupnost dat](https://support.google.com/analytics/answer/11198161) · [Metadata odpovědi](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData)
+
+| Metrika | Význam a agregace |
+| --- | --- |
+| Návštěvy (`sessions`) | Počet relací podle GA4. Aplikace zobrazuje přímo hodnotu agregovanou Data API za sedm dní. Denní řádky slouží k ověření pokrytí. Jedna osoba může zahájit více relací. |
+| Klíčové události (`keyEvents`) | Počet výskytů podle definice a způsobu počítání dané události v GA4. Aplikace čte agregát za sedm dní pro každý vybraný název. Běžná událost se do klíčových započítává až od označení v GA4. |
+
+Výsledek ovlivňuje souhlas s analytikou a nastavení filtru interního provozu v property. Před vyhodnocením změny ověřte, že nastavení souhlasu, filtr a způsob počítání události platily stejně v obou obdobích. Přehled uvádí agregáty klíčových událostí za každé období samostatně. Objednávky, platby a výnosy ověřujte v obchodním systému. Aplikace do GA4 neposílá události. [Definice metrik GA4](https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema)
+
+Pro ověření proti živému účtu načtěte jedno dokončené období přiřazené property. V rozhraní GA4 zvolte stejnou property, časové období a metriky a zkontrolujte i omezení zobrazená ve zdroji. Výsledek porovnání zaznamenejte bez přístupových údajů a soukromých metrik.
+
 ## Denní přehled s volitelnou AI
 
 Profil `operations` zařazuje nejnovější denní přehled připojených projektů od 08:10 v jejich místním pásmu. Pravidlový přehled vzniká i při vypnuté AI. Každá položka odkazuje na uložené podklady a ukazuje jejich vlastní období. Jeden místní den projektu má jeden běh. Opakovaný příkaz nebo obnovení stránky nový požadavek na model nevytvoří.
@@ -133,7 +166,7 @@ docker compose run --rm app php bin/console app:brief:tick novy-projekt
 docker compose --profile operations up -d worker scheduler
 ```
 
-Model dostává vybrané číselné metriky, období, reference a stav podkladů. Vybere pozorování, hypotézy a nejvýše tři návrhy z povolených formulací. Aplikace ověří reference a doplní skutečné hodnoty. Vstupní texty monitorů, názvy projektů, hledané dotazy a přístupové údaje se do zadání modelu nepřenášejí.
+Model dostává vybrané číselné metriky, období, reference a stav podkladů. Vybere pozorování, hypotézy a nejvýše tři návrhy z povolených formulací. Aplikace ověří reference a doplní skutečné hodnoty. Vstupní texty monitorů, názvy projektů, hledané dotazy, názvy klíčových událostí GA4 a přístupové údaje se do zadání modelu nepřenášejí. Hodnoty klíčových událostí vykresluje aplikace přímo z podkladů.
 
 AI je výchozí vypnutá. Pro zapnutí vložte vyhrazený klíč OpenAI API a kladný rozpočet do místního ignorovaného souboru `.env.ai`. Soubor zpřístupněte jen vlastníkovi. Následující rozpočet odpovídá 0,05 USD za kalendářní den v UTC pro všechny projekty aplikace dohromady.
 
@@ -183,7 +216,7 @@ docker compose run --rm --no-deps app composer check
 docker compose run --rm app composer test
 ```
 
-`composer check` kontroluje PHP, konfiguraci Symfony, Twig a typy pomocí PHPStanu. PHPUnit ověřuje přihlášení, izolaci projektů, částečný import, frontu, denní přehled, verzování podkladů a sledování doporučení. Testy používají syntetické údaje a vlastní testovací heslo. GitHub Actions spouští stejné kontroly při otevření a aktualizaci PR a po změně větve `main`.
+`composer check` kontroluje PHP, konfiguraci Symfony, Twig a typy pomocí PHPStanu. PHPUnit ověřuje přihlášení, izolaci projektů, částečný import včetně GA4, frontu, denní přehled, verzování podkladů a sledování doporučení. Testy používají syntetické údaje a vlastní testovací heslo. GitHub Actions spouští stejné kontroly při otevření a aktualizaci PR a po změně větve `main`.
 
 ## Rozsah první verze
 

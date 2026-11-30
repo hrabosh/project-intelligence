@@ -4,6 +4,7 @@
     {% set sources = {
         operations: {route: 'app_operations_evidence', label: 'Podklady Better Stack'},
         search_console: {route: 'app_search_console_evidence', label: 'Podklady Search Console'},
+        ga4: {route: 'app_ga4_evidence', label: 'Podklady GA4'},
     } %}
     <ul>
         {% for item in items %}
@@ -13,7 +14,7 @@
                     <br><small>Stav z importu {{ display_time.timestamp(item.period.imported_at, 'UTC') }}.</small>
                 {% elseif item.period.previous_start is defined %}
                     <br><small>{{ search_format.date(item.period.previous_start) }} – {{ search_format.date(item.period.previous_end) }}
-                    a {{ search_format.date(item.period.start) }} – {{ search_format.date(item.period.end) }} (pacifické pásmo).</small>
+                    a {{ search_format.date(item.period.start) }} – {{ search_format.date(item.period.end) }} ({{ item.period.timezone }}).</small>
                 {% elseif item.period.start is defined %}
                     <br><small>Začátky incidentů od {{ display_time.timestamp(item.period.start, 'UTC') }}
                     do {{ display_time.timestamp(item.period.end, 'UTC') }}.</small>
@@ -64,6 +65,10 @@
                     <li>{{ gap }}</li>
                 {% endfor %}
             </ul>
+        {% endif %}
+
+        {% if brief.ga4_snapshot_id is not null %}
+            <p><a href="{{ path('app_ga4_evidence', {slug: project.slug, id: brief.ga4_snapshot_id}) }}">Podklady GA4 pro tento běh</a></p>
         {% endif %}
 
         {% if brief.status == 'ai' %}

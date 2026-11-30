@@ -1,3 +1,9 @@
+parameters:
+    env(DAILY_AI_ENABLED): '0'
+    env(DAILY_AI_BUDGET_MICROS): '0'
+    env(DAILY_AI_CONCURRENCY): '1'
+    env(OPENAI_API_KEY): ''
+
 services:
     _defaults:
         autowire: true
@@ -27,3 +33,19 @@ services:
     App\SearchConsole\SearchConsoleImport: ~
     App\SearchConsole\SearchConsoleStore: ~
     App\SearchConsole\TickSearchConsoleCommand: ~
+
+    App\Brief\BriefEvidence: ~
+    App\Brief\BriefPresentation: ~
+    App\Brief\DailyBriefStore: ~
+    App\Brief\GenerateDailyBriefHandler: ~
+    App\Brief\TickDailyBriefCommand: ~
+    App\Brief\BriefSettings:
+        arguments:
+            $enabled: '%env(bool:DAILY_AI_ENABLED)%'
+            $dailyBudgetMicros: '%env(int:DAILY_AI_BUDGET_MICROS)%'
+            $maxConcurrent: '%env(int:DAILY_AI_CONCURRENCY)%'
+    App\Brief\OpenAiBriefModel:
+        arguments:
+            $http: '@http_client.transport'
+            $apiKey: '%env(OPENAI_API_KEY)%'
+    App\Brief\BriefModel: '@App\Brief\OpenAiBriefModel'

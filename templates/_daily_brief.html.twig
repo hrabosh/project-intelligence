@@ -1,0 +1,111 @@
+{% macro claims(items, slug) %}
+    {% import '_operations_time.html.twig' as display_time %}
+    {% import '_search_console_format.html.twig' as search_format %}
+    {% set sources = {
+        operations: {route: 'app_operations_evidence', label: 'Podklady Better Stack'},
+        search_console: {route: 'app_search_console_evidence', label: 'Podklady Search Console'},
+    } %}
+    <ul>
+        {% for item in items %}
+            <li>
+                {{ item.text }}
+                {% if item.period.imported_at is defined %}
+                    <br><small>Stav z importu {{ display_time.timestamp(item.period.imported_at, 'UTC') }}.</small>
+                {% elseif item.period.previous_start is defined %}
+                    <br><small>{{ search_format.date(item.period.previous_start) }} – {{ search_format.date(item.period.previous_end) }}
+                    a {{ search_format.date(item.period.start) }} – {{ search_format.date(item.period.end) }} (pacifické pásmo).</small>
+                {% elseif item.period.start is defined %}
+                    <br><small>Začátky incidentů od {{ display_time.timestamp(item.period.start, 'UTC') }}
+                    do {{ display_time.timestamp(item.period.end, 'UTC') }}.</small>
+                {% endif %}
+                {% set source = sources[item.source] ?? null %}
+                {% if source %}
+                    <a href="{{ path(source.route, {slug: slug, id: item.snapshot_id}) }}">{{ source.label }} č. {{ item.snapshot_id }}</a>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{% set fallback_reasons = {
+    disabled: 'AI je vypnutá.',
+    no_evidence: 'Pro AI interpretaci chybí použitelné podklady.',
+    budget: 'Rozpočet pro AI nepokrývá další požadavek.',
+    capacity: 'Kapacita pro souběžné požadavky AI je obsazená.',
+    timeout: 'Poskytovatel AI neodpověděl v časovém limitu.',
+    unavailable: 'Poskytovatel AI je dočasně nedostupný.',
+    configuration: 'Nastavení nebo přístup k poskytovateli AI vyžaduje kontrolu.',
+    invalid_output: 'Výstup AI neprošel ověřením.',
+    interrupted: 'Příprava AI interpretace se přerušila.',
+} %}
+
+<section class="ops-section daily-brief" id="daily-brief" aria-labelledby="project-brief-title">
+    <h2 id="project-brief-title">Denní přehled projektu</h2>
+    {% if brief is null %}
+        <p>Projekt zatím nemá uložený souhrnný přehled.</p>
+    {% else %}
+        <p><time datetime="{{ brief.local_date }}">{{ brief.local_date|date('j. n. Y', false) }}</time> ({{ brief.project_timezone }})</p>
+
+        {% if brief.status == 'running' %}
+            <p>Přehled se připravuje.</p>
+        {% elseif brief.status == 'fallback' %}
+            <p><strong>Pravidlový přehled.</strong> {{ fallback_reasons[brief.reason] ?? 'Důvod nedostupnosti AI interpretace není známý.' }}</p>
+        {% endif %}
+
+        {% if brief.presentation.observations %}
+            <h3>Pozorování z uložených podkladů</h3>
+            {{ _self.claims(brief.presentation.observations, project.slug) }}
+        {% endif %}
+
+        {% if brief.presentation.gaps %}
+            <h3>Mezery v podkladech</h3>
+            <ul>
+                {% for gap in brief.presentation.gaps %}
+                    <li>{{ gap }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if brief.status == 'ai' %}
+            {% if brief.presentation.hypotheses %}
+                <h3>Hypotézy (AI interpretace)</h3>
+                {{ _self.claims(brief.presentation.hypotheses, project.slug) }}
+            {% endif %}
+            <h3>Doporučení (AI interpretace)</h3>
+            {% if brief.presentation.recommendations %}
+                {{ _self.claims(brief.presentation.recommendations, project.slug) }}
+            {% else %}
+                <p>Žádné podložené doporučení.</p>
+            {% endif %}
+        {% endif %}
+
+        <details>
+            <summary>Podrobnosti o běhu</summary>
+            <dl class="ops-metadata">
+                <div><dt>Verze podkladů</dt><dd>{{ brief.input_version }}</dd></div>
+                <div><dt>Verze promptu</dt><dd>{{ brief.prompt_version }}</dd></div>
+                {% if brief.provider is not null %}
+                    <div><dt>Poskytovatel AI</dt><dd>{{ brief.provider }}</dd></div>
+                {% endif %}
+                {% if brief.model is not null %}
+                    <div><dt>Model</dt><dd>{{ brief.model }}</dd></div>
+                {% endif %}
+                {% if brief.input_tokens is not null %}
+                    <div><dt>Vstupní tokeny</dt><dd>{{ brief.input_tokens }}</dd></div>
+                {% endif %}
+                {% if brief.output_tokens is not null %}
+                    <div><dt>Výstupní tokeny</dt><dd>{{ brief.output_tokens }}</dd></div>
+                {% endif %}
+                {% if brief.latency_ms is not null %}
+                    <div><dt>Doba zpracování AI</dt><dd>{{ brief.latency_ms }} ms</dd></div>
+                {% endif %}
+                {% if brief.cost_micros is not null %}
+                    <div><dt>Odhad ceny (USD)</dt><dd>{{ (brief.cost_micros / 1000000)|number_format(6, ',', ' ') }}</dd></div>
+                {% endif %}
+                {% if brief.price_version is not null %}
+                    <div><dt>Verze ceníku</dt><dd>{{ brief.price_version }}</dd></div>
+                {% endif %}
+            </dl>
+        </details>
+    {% endif %}
+</section>

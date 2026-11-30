@@ -1,0 +1,11 @@
+{
+  "dataset": "catalog",
+  "definition_version": 1,
+  "revision": 1,
+  "period": {"start": "2026-11-29", "end": "2026-11-30", "timezone": "Etc/UTC"},
+  "completeness": "partial",
+  "metrics": [
+    {"metric": "net_collections", "unit": "minor_EUR", "value": -2400},
+    {"metric": "published_listings", "unit": "count", "value": null}
+  ]
+}

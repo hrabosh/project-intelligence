@@ -17,6 +17,7 @@ use App\Ga4\Ga4Client;
 use App\Ga4\Ga4Period;
 use App\Ga4\Ga4Store;
 use App\Google\GoogleReadApi;
+use App\ProductMetrics\ProductMetricsRead;
 use App\Project\Project;
 use App\Project\ProjectRepository;
 use Doctrine\DBAL\Connection;
@@ -94,12 +95,12 @@ final class Ga4FlowTest extends WebTestCase
         self::assertSame('2.5', $snapshot['payload']['current']['events']['accepted']);
         self::assertNull($this->store->evidence($south, $snapshot['id']));
 
-        $briefs = new DailyBriefStore($this->db, $this->clock);
+        $briefs = new DailyBriefStore($this->db, $this->clock, new ProductMetricsRead($this->db));
         $cutoff = new \DateTimeImmutable('2026-11-30T08:10:00+01:00');
         self::assertTrue($briefs->enqueue($north->id, $cutoff, $bus));
         $model = $this->createMock(BriefModel::class);
         $model->expects(self::never())->method('generate');
-        (new GenerateDailyBriefHandler($briefs, new BriefEvidence($this->db), new BriefPresentation(), new BriefSettings(false, 0, 1), $model))($this->jobs[2]);
+        (new GenerateDailyBriefHandler($briefs, new BriefEvidence($this->db, new ProductMetricsRead($this->db)), new BriefPresentation(), new BriefSettings(false, 0, 1), $model))($this->jobs[2]);
         $brief = $briefs->latest($north);
         self::assertSame($snapshot['id'], (int) $brief['ga4_snapshot_id']);
         self::assertStringContainsString('18 v aktuálním období', $brief['presentation']['observations'][0]['text']);
@@ -321,7 +322,7 @@ final class Ga4FlowTest extends WebTestCase
     /** @return array<string,mixed> */
     private function briefEvidence(Project $project): array
     {
-        return (new BriefEvidence($this->db))->load($project->id, '2026-11-30', $project->timezone,
+        return (new BriefEvidence($this->db, new ProductMetricsRead($this->db)))->load($project->id, '2026-11-30', $project->timezone,
             new \DateTimeImmutable('2026-11-30T08:10:00+01:00'), null, $this->store->connection($project->id)['generation']);
     }
 

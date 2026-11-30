@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+{% import '_operations_time.html.twig' as display_time %}
+{% import '_search_console_format.html.twig' as dates %}
+{% import '_product_metrics_values.html.twig' as values %}
+
+{% block title %}Produktové podklady č. {{ snapshot.id }} | {{ project.name }} | Project Intelligence{% endblock %}
+
+{% block body %}
+<div class="shell workspace">
+    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: project.slug}, with_context: false) }}
+    <main>
+        <p><a href="{{ path('app_project', {slug: project.slug}) }}">Projekt {{ project.name }}</a></p>
+        <h1>Produktové podklady č. {{ snapshot.id }}</h1>
+        <dl class="ops-metadata">
+            <div><dt>Dataset</dt><dd>{{ snapshot.dataset }}</dd></div>
+            <div><dt>Měřený den</dt><dd>{{ dates.date(snapshot.period_start) }} ({{ snapshot.source_timezone }})</dd></div>
+            <div><dt>Uloženo</dt><dd>{{ display_time.timestamp(snapshot.imported_at, project.timezone) }}</dd></div>
+            <div><dt>Úplnost</dt><dd>{{ snapshot.completeness == 'complete' ? 'Úplné podle zdroje' : 'Částečné podle zdroje' }}</dd></div>
+            <div><dt>Revize podkladů</dt><dd>{{ snapshot.revision }}</dd></div>
+            <div><dt>Verze definic metrik</dt><dd>{{ snapshot.definition_version }}</dd></div>
+        </dl>
+        {{ include('_product_metrics_values.html.twig', {snapshot: snapshot}, with_context: false) }}
+        <h2>Definice metrik</h2>
+        <dl class="ops-metadata">
+            {% for metric, definition in snapshot.definitions %}
+                <div><dt>{{ metric }}</dt><dd>{{ values.unit(definition.unit) }} · {{ definition.aggregation == 'sum' ? 'součet za den' : 'stav na konci dne' }}{% if definition.dimensions %} · podle platformy{% endif %}</dd></div>
+            {% endfor %}
+        </dl>
+    </main>
+</div>
+{% endblock %}

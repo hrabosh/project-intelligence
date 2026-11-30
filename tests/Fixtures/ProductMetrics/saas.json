@@ -1,0 +1,12 @@
+{
+  "dataset": "saas",
+  "definition_version": 1,
+  "revision": 1,
+  "period": {"start": "2026-11-29", "end": "2026-11-30", "timezone": "Europe/Prague"},
+  "completeness": "complete",
+  "metrics": [
+    {"metric": "registrations", "unit": "count", "value": 17},
+    {"metric": "registrations", "unit": "count", "value": 11, "dimensions": {"platform": "web"}},
+    {"metric": "active_accounts", "unit": "count", "value": 97}
+  ]
+}

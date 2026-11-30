@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Brief;
 
+use App\ProductMetrics\ProductMetricsRead;
 use App\Project\Project;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
+ * @phpstan-import-type BriefSource from ProductMetricsRead
  * @phpstan-import-type BriefInput from BriefEvidence
  * @phpstan-import-type Presentation from BriefPresentation
  */
@@ -18,6 +20,7 @@ final class DailyBriefStore
     public function __construct(
         private readonly Connection $db,
         private readonly ClockInterface $clock,
+        private readonly ProductMetricsRead $productMetrics,
     ) {
     }
 
@@ -30,6 +33,7 @@ final class DailyBriefStore
                     EXISTS (SELECT 1 FROM better_stack_connection b WHERE b.project_id = p.id)
                     OR EXISTS (SELECT 1 FROM search_console_connection s WHERE s.project_id = p.id)
                     OR EXISTS (SELECT 1 FROM ga4_connection a WHERE a.project_id = p.id)
+                    OR EXISTS (SELECT 1 FROM product_metrics_dataset m WHERE m.project_id = p.id)
                 ) ORDER BY p.id
                 SQL,
         );
@@ -72,7 +76,7 @@ final class DailyBriefStore
     }
 
     /**
-     * @param array{input:BriefInput,ops_id:?int,search_id:?int,ga4_id:?int} $evidence
+     * @param array{input:BriefInput,ops_id:?int,search_id:?int,ga4_id:?int,product_metrics:list<BriefSource>} $evidence
      * @param array<string,mixed> $modelInput
      * @param Presentation $fallback
      */
@@ -133,6 +137,11 @@ final class DailyBriefStore
                 }
 
                 $this->db->update('daily_brief_run', $updates, $this->key($job, 'queued'));
+                foreach ($evidence['product_metrics'] as $source) {
+                    $this->db->insert('daily_brief_product_metrics', $source + [
+                        'project_id' => $job->projectId, 'brief_id' => $job->runId,
+                    ]);
+                }
 
                 return $slot;
             });
@@ -206,7 +215,7 @@ final class DailyBriefStore
     {
         $row = $this->db->fetchAssociative(
             <<<'SQL'
-                SELECT local_date, project_timezone, status, reason, presentation, provider, model, prompt_version,
+                SELECT id, local_date, project_timezone, status, reason, presentation, provider, model, prompt_version,
                     input_version, ga4_snapshot_id, price_version, input_tokens, output_tokens, latency_ms, cost_micros, lease_until
                 FROM daily_brief_run WHERE project_id = ? AND status <> 'queued'
                 ORDER BY local_date DESC LIMIT 1
@@ -223,6 +232,7 @@ final class DailyBriefStore
         }
 
         $row['presentation'] = json_decode($row['presentation'], true, flags: JSON_THROW_ON_ERROR);
+        $row['product_metrics'] = $this->productMetrics->forBrief($project, (int) $row['id']);
 
         return $row;
     }

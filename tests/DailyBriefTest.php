@@ -13,6 +13,7 @@ use App\Brief\DailyBriefStore;
 use App\Brief\GenerateDailyBrief;
 use App\Brief\GenerateDailyBriefHandler;
 use App\Brief\ModelResult;
+use App\ProductMetrics\ProductMetricsRead;
 use App\Project\Project;
 use App\Project\ProjectRepository;
 use Doctrine\DBAL\Connection;
@@ -41,7 +42,7 @@ final class DailyBriefTest extends WebTestCase
         $this->browser = self::createClient();
         $this->db = self::getContainer()->get(Connection::class);
         $this->clock = new MockClock('2026-11-30T07:11:00Z');
-        $this->store = new DailyBriefStore($this->db, $this->clock);
+        $this->store = new DailyBriefStore($this->db, $this->clock, new ProductMetricsRead($this->db));
     }
 
     protected function tearDown(): void
@@ -133,7 +134,7 @@ final class DailyBriefTest extends WebTestCase
         self::assertStringContainsString('1 z 2', $row['presentation']['observations'][0]['text']);
         self::assertCount(1, $row['presentation']['gaps']);
 
-        $evidence = new BriefEvidence($this->db);
+        $evidence = new BriefEvidence($this->db, new ProductMetricsRead($this->db));
         $input = $evidence->load($north->id, '2026-11-30', 'Europe/Prague', $this->cutoff(), null)['input'];
         $validator = new BriefPresentation();
         foreach ([
@@ -222,7 +223,7 @@ final class DailyBriefTest extends WebTestCase
         $firstJob = $this->job($first);
         $secondJob = $this->job($second);
         $settings = new BriefSettings(true, 1_000_000, 1);
-        $evidence = (new BriefEvidence($this->db))->load($first->id, '2026-11-30', 'Europe/Prague', $this->cutoff(), null);
+        $evidence = (new BriefEvidence($this->db, new ProductMetricsRead($this->db)))->load($first->id, '2026-11-30', 'Europe/Prague', $this->cutoff(), null);
         $presentation = new BriefPresentation();
         $input = $evidence['input'];
         $slot = $this->store->claim($firstJob, $evidence, $presentation->modelInput($input), $presentation->fallback($input), $settings, false);
@@ -421,8 +422,8 @@ final class DailyBriefTest extends WebTestCase
         $db = $connection ?? $this->db;
 
         return new GenerateDailyBriefHandler(
-            new DailyBriefStore($db, $this->clock),
-            new BriefEvidence($db), new BriefPresentation(),
+            new DailyBriefStore($db, $this->clock, new ProductMetricsRead($db)),
+            new BriefEvidence($db, new ProductMetricsRead($db)), new BriefPresentation(),
             $settings ?? new BriefSettings(true, 1_000_000, 1),
             $model,
         );

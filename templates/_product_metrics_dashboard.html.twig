@@ -1,0 +1,27 @@
+{% import '_operations_time.html.twig' as display_time %}
+{% import '_search_console_format.html.twig' as dates %}
+
+<section class="ops-section" aria-labelledby="product-metrics-title">
+    <h2 id="product-metrics-title">Produktové metriky</h2>
+    {% if datasets is empty %}
+        <p>Projekt nemá nakonfigurovaný dataset.</p>
+    {% endif %}
+    {% for dataset in datasets %}
+        <h3>{{ dataset.dataset }}</h3>
+        {% if dataset.id is null %}
+            <p>Zatím chybí podklady.</p>
+        {% else %}
+            <dl class="ops-metadata">
+                <div><dt>Měřený den</dt><dd>{{ dates.date(dataset.period_start) }} ({{ dataset.source_timezone }})</dd></div>
+                <div><dt>Poslední příjem</dt><dd>{{ display_time.timestamp(dataset.received_at, project.timezone) }}</dd></div>
+                <div><dt>Úplnost podkladů</dt><dd>{{ dataset.completeness == 'complete' ? 'Úplné podle zdroje' : 'Částečné podle zdroje' }}</dd></div>
+            </dl>
+            {% if dataset.stale %}<p>Pro poslední ukončený den zdroje chybí podklady.</p>{% endif %}
+            {% if dataset.definition_version != dataset.configured_version %}
+                <p>Podklady používají starší verzi definic.</p>
+            {% endif %}
+            {{ include('_product_metrics_values.html.twig', {snapshot: dataset}, with_context: false) }}
+            <a href="{{ path('app_product_metrics_evidence', {slug: project.slug, id: dataset.id}) }}">Podklady č. {{ dataset.id }} · revize {{ dataset.revision }}</a>
+        {% endif %}
+    {% endfor %}
+</section>

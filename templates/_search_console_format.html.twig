@@ -1,0 +1,23 @@
+{% macro date(value) -%}
+    <time datetime="{{ value }}">{{ value|date('j. n. Y', false) }}</time>
+{%- endmacro %}
+
+{% macro number(value, precision = 0, signed = false, unit = '') -%}
+    {%- if value is null -%}
+        —
+    {%- else -%}
+        {{ signed and value > 0 ? '+' : '' }}{{ value|number_format(precision, ',', ' ') }}{{ unit }}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro metric(row, name) -%}
+    {%- if row is null or (row.impressions == 0 and name in ['ctr', 'position']) -%}
+        —
+    {%- elseif name == 'ctr' -%}
+        {{ _self.number(row.ctr * 100, 2, false, ' %') }}
+    {%- elseif name == 'position' -%}
+        {{ _self.number(row.position, 2) }}
+    {%- else -%}
+        {{ _self.number(attribute(row, name)) }}
+    {%- endif -%}
+{%- endmacro %}

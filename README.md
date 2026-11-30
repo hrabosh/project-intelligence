@@ -2,7 +2,7 @@
 
 Samostatný přehled pro majitele více softwarových produktů. Spojí provozní a obchodní data, ukáže jejich stáří a každý den připraví podložený souhrn s několika konkrétními doporučeními.
 
-**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů a provozní přehled z Better Stack. Import a denní přehledy ověřujeme na syntetických odpovědích.
+**Stav:** Aplikace nabízí přihlášení správce, přepínání projektů, provozní přehled z Better Stack a srovnání organického vyhledávání ze Search Console. Konektory ověřujeme na syntetických odpovědích.
 
 ## Co stavíme
 
@@ -90,6 +90,39 @@ docker compose run --rm app php bin/console app:operations:brief novy-projekt --
 ```
 
 `--date=RRRR-MM-DD` vybere konkrétní místní den. Příkaz bez `--revise` doplní chybějící přehled z podkladů dostupných do 08:05. Revize používá úplné podklady stažené do konce vybraného dne. Oba příkazy čtou uložené podklady. Před aktualizací aplikace zastavte worker a plánovač. Po sestavení image a migraci obě služby znovu spusťte.
+
+## Search Console
+
+Přiřaďte projektu přesný identifikátor property. Příklad používá doménovou property. Pro property s předponou URL použijte přesnou adresu ze Search Console včetně protokolu a případného závěrečného lomítka.
+
+```sh
+docker compose run --rm app php bin/console app:search-console:configure novy-projekt sc-domain:example.org SEARCH_CONSOLE_PROJEKT --search-type=web --country=CZE --device=MOBILE
+```
+
+Filtry `--country` a `--device` jsou volitelné. Konektor podporuje typy `web`, `image`, `video` a `news`. Změna property, typu nebo filtrů otevře novou konfiguraci. Starší odkazy na podklady zůstávají dostupné v rámci stejného projektu.
+
+Zapněte Search Console API v projektu Google Cloud a získejte OAuth obnovovací token účtu s přístupem k přiřazené property a se scope `https://www.googleapis.com/auth/webmasters.readonly`. Worker obnovuje přístup k API ze tří hodnot v místním ignorovaném souboru `.env.search-console`. Soubor zpřístupněte pouze vlastníkovi. [Oprávnění API](https://developers.google.com/webmaster-tools/v1/how-tos/authorizing) · [OAuth offline](https://developers.google.com/identity/protocols/oauth2/web-server#offline)
+
+```dotenv
+SEARCH_CONSOLE_PROJEKT='{"client_id":"...","client_secret":"...","refresh_token":"..."}'
+```
+
+Spusťte profil importů. Po změně přístupových údajů znovu vytvořte worker.
+
+```sh
+docker compose --profile operations up -d worker scheduler
+docker compose --profile operations up -d --force-recreate worker
+```
+
+Plánovač zařadí jeden automatický pokus za pacifický den. Import hledá poslední dokončený den pro property a typ vyhledávání nejvýše 35 dnů zpět. Pokrytí obou období pak ověří se zvolenými filtry. Porovná sedm dnů do tohoto data s předchozími sedmi dny v pásmu `America/Los_Angeles`. Chybějící den v dané property, typu a filtrech zůstane nedoložený. Po pěti dnech dashboard označí aktuální období jako starší.
+
+Zpětný import znovu načte dvě období se zadaným koncem. Shodné podklady použijí původní verzi. Opravené údaje získají vlastní odkaz.
+
+```sh
+docker compose run --rm app php bin/console app:search-console:queue novy-projekt 2026-11-26
+```
+
+V detailu podkladů jsou property, typ, filtry, obě období a doložené dny. Při porovnání s rozhraním Search Console zvolte stejné filtry a dokončená období. Souhrn používá dotaz agregovaný podle property. Stránky používají agregaci podle URL a dotazy jsou výběr podle kliknutí. API může kvůli interním limitům nebo anonymizaci vrátit méně detailů. Aplikace omezuje každý detail na 200 řádků, označí případný překryv stránek a chybějící řádek nepoužije jako nulu. [Search Analytics API](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
 
 ## Kontroly a CI
 

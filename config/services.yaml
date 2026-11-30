@@ -17,3 +17,13 @@ services:
     App\Operations\OperationsStore: ~
     App\Operations\TickOperationsCommand: ~
     App\Operations\WriteOperationsBriefCommand: ~
+
+    App\SearchConsole\CollectSearchConsoleHandler: ~
+    App\SearchConsole\ConfigureSearchConsoleCommand: ~
+    App\SearchConsole\QueueSearchConsoleCommand: ~
+    App\SearchConsole\SearchConsoleClient:
+        arguments:
+            $http: '@http_client.transport'
+    App\SearchConsole\SearchConsoleImport: ~
+    App\SearchConsole\SearchConsoleStore: ~
+    App\SearchConsole\TickSearchConsoleCommand: ~

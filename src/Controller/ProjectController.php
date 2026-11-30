@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Operations\OperationsStore;
 use App\Project\Project;
 use App\Project\ProjectRepository;
+use App\SearchConsole\SearchConsoleStore;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -16,6 +17,7 @@ final class ProjectController extends AbstractController
     public function __construct(
         private readonly ProjectRepository $projects,
         private readonly OperationsStore $operations,
+        private readonly SearchConsoleStore $searchConsole,
     ) {
     }
 
@@ -25,7 +27,12 @@ final class ProjectController extends AbstractController
         $navigation = $this->projects->listForNavigation();
 
         if ($navigation === []) {
-            return $this->render('projects.html.twig', ['project' => null, 'navigation' => [], 'operations' => null]);
+            return $this->render('projects.html.twig', [
+                'project' => null,
+                'navigation' => [],
+                'operations' => null,
+                'searchConsole' => null,
+            ]);
         }
 
         return $this->redirectToRoute('app_project', ['slug' => $navigation[0]['slug']]);
@@ -44,6 +51,7 @@ final class ProjectController extends AbstractController
             'project' => $project,
             'navigation' => $this->projects->listForNavigation(),
             'operations' => $this->operations->dashboard($project),
+            'searchConsole' => $this->searchConsole->dashboard($project),
         ]);
     }
 }

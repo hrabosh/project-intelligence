@@ -11,5 +11,16 @@ framework:
                     max_retries: 3
                     delay: 30000
                     max_delay: 60000
+            search_console:
+                dsn: 'doctrine://default'
+                options:
+                    queue_name: search_console
+                    auto_setup: false
+                    use_notify: false
+                retry_strategy:
+                    max_retries: 3
+                    delay: 30000
+                    max_delay: 60000
         routing:
             App\Operations\CollectOperations: operations
+            App\SearchConsole\CollectSearchConsole: search_console

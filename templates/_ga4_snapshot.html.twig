@@ -1,0 +1,60 @@
+{% import '_search_console_format.html.twig' as dates %}
+
+{% set flag_labels = {
+    metadata_missing: 'Chybí metadata k ověření pásma zdroje',
+    missing_days: 'Chybí hodnoty za některé dny',
+    missing_total: 'Chybí celková hodnota návštěv',
+    thresholded: 'Možný vliv prahování',
+    sampled: 'Vzorkování',
+    truncated: 'Zkrácená odpověď',
+    restricted: 'Omezený přístup k metrikám',
+    other_row: 'Část dat je v řádku „ostatní“',
+    empty: 'Prázdný výstup podle zdroje',
+} %}
+{% set windows = {previous: 'Předchozí období', current: 'Aktuální období'} %}
+<p>Property <strong>{{ snapshot.property }}</strong> · {{ snapshot.source_timezone }}</p>
+<div class="search-table">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Metrika</th>
+                {% for key, title in windows %}
+                    <th scope="col">{{ title }}<br>{{ dates.date(attribute(snapshot, key ~ '_start')) }} – {{ dates.date(attribute(snapshot, key ~ '_end')) }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Návštěvy</th>
+                {% for key in windows|keys %}
+                    {% set count = snapshot.payload[key].sessions %}
+                    <td>{{ count is null ? 'Nedostupné' : count|number_format(0, ',', ' ') }}</td>
+                {% endfor %}
+            </tr>
+            {% for event in snapshot.events %}
+                <tr>
+                    <th scope="row">Klíčová událost {{ event }}</th>
+                    {% for key in windows|keys %}
+                        {% set count = snapshot.payload[key].events[event] %}
+                        <td>{{ count is null ? 'Nedostupné' : count|replace({'.': ','}) }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if snapshot.events is empty %}<p>Projekt nemá vybrané klíčové události.</p>{% endif %}
+<dl class="ops-metadata">
+    {% for key, title in windows %}
+        {% set window = snapshot.payload[key] %}
+        <div>
+            <dt>{{ title }} · kvalita dat</dt>
+            <dd>
+                Návštěvy mají denní údaje za {{ window.days }} ze 7 dnů.
+                {% if window.sessions_quality %}Návštěvy: {{ window.sessions_quality|map(flag => flag_labels[flag])|join(', ') }}.{% endif %}
+                {% if window.events_quality %}Klíčové události: {{ window.events_quality|map(flag => flag_labels[flag])|join(', ') }}.{% endif %}
+            </dd>
+        </div>
+    {% endfor %}
+</dl>
+<p>GA4 může hodnoty dodatečně upravit. Výsledky ovlivňují souhlas s analytikou a nastavení filtru interního provozu v property.</p>

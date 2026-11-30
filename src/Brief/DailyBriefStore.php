@@ -29,6 +29,7 @@ final class DailyBriefStore
                 SELECT p.id, p.timezone FROM project p WHERE NOT p.is_demo AND (
                     EXISTS (SELECT 1 FROM better_stack_connection b WHERE b.project_id = p.id)
                     OR EXISTS (SELECT 1 FROM search_console_connection s WHERE s.project_id = p.id)
+                    OR EXISTS (SELECT 1 FROM ga4_connection a WHERE a.project_id = p.id)
                 ) ORDER BY p.id
                 SQL,
         );
@@ -39,12 +40,13 @@ final class DailyBriefStore
         return $this->db->transactional(function () use ($projectId, $cutoff, $bus): bool {
             $id = $this->db->fetchOne(
                 <<<'SQL'
-                    INSERT INTO daily_brief_run (project_id, local_date, project_timezone, cutoff_at, search_generation)
-                    VALUES (?, ?, ?, ?, (SELECT generation FROM search_console_connection WHERE project_id = ?))
+                    INSERT INTO daily_brief_run (project_id, local_date, project_timezone, cutoff_at, search_generation, ga4_generation)
+                    VALUES (?, ?, ?, ?, (SELECT generation FROM search_console_connection WHERE project_id = ?),
+                        (SELECT generation FROM ga4_connection WHERE project_id = ?))
                     ON CONFLICT (project_id, local_date) DO NOTHING
                     RETURNING id
                     SQL,
-                [$projectId, $cutoff->format('Y-m-d'), $cutoff->getTimezone()->getName(), $cutoff->format(DATE_ATOM), $projectId],
+                [$projectId, $cutoff->format('Y-m-d'), $cutoff->getTimezone()->getName(), $cutoff->format(DATE_ATOM), $projectId, $projectId],
             );
             if ($id === false) {
                 return false;
@@ -56,12 +58,12 @@ final class DailyBriefStore
         });
     }
 
-    /** @return array{local_date:string,project_timezone:string,cutoff_at:string,search_generation:?string,is_demo:mixed}|false */
+    /** @return array{local_date:string,project_timezone:string,cutoff_at:string,search_generation:?string,ga4_generation:?string,is_demo:mixed}|false */
     public function pending(GenerateDailyBrief $job): array|false
     {
         return $this->db->fetchAssociative(
             <<<'SQL'
-                SELECT b.local_date, b.project_timezone, b.cutoff_at, b.search_generation, p.is_demo
+                SELECT b.local_date, b.project_timezone, b.cutoff_at, b.search_generation, b.ga4_generation, p.is_demo
                 FROM daily_brief_run b INNER JOIN project p ON p.id = b.project_id
                 WHERE b.project_id = ? AND b.id = ? AND b.status = 'queued'
                 SQL,
@@ -70,7 +72,7 @@ final class DailyBriefStore
     }
 
     /**
-     * @param array{input:BriefInput,ops_id:?int,search_id:?int} $evidence
+     * @param array{input:BriefInput,ops_id:?int,search_id:?int,ga4_id:?int} $evidence
      * @param array<string,mixed> $modelInput
      * @param Presentation $fallback
      */
@@ -109,6 +111,7 @@ final class DailyBriefStore
                 $updates = [
                     'ops_snapshot_id' => $evidence['ops_id'],
                     'search_snapshot_id' => $evidence['search_id'],
+                    'ga4_snapshot_id' => $evidence['ga4_id'],
                     'input_version' => BriefEvidence::INPUT_VERSION,
                     'input_digest' => hash('sha256', $json),
                     'model_input' => $json,
@@ -204,7 +207,7 @@ final class DailyBriefStore
         $row = $this->db->fetchAssociative(
             <<<'SQL'
                 SELECT local_date, project_timezone, status, reason, presentation, provider, model, prompt_version,
-                    input_version, price_version, input_tokens, output_tokens, latency_ms, cost_micros, lease_until
+                    input_version, ga4_snapshot_id, price_version, input_tokens, output_tokens, latency_ms, cost_micros, lease_until
                 FROM daily_brief_run WHERE project_id = ? AND status <> 'queued'
                 ORDER BY local_date DESC LIMIT 1
                 SQL,

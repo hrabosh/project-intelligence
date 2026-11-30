@@ -22,6 +22,7 @@
             {{ include('_daily_brief.html.twig', {project: project, brief: dailyBrief}, with_context: false) }}
             {{ include('_operations_dashboard.html.twig', {project: project, operations: operations}, with_context: false) }}
             {{ include('_search_console_dashboard.html.twig', {project: project, searchConsole: searchConsole}, with_context: false) }}
+            {{ include('_ga4_dashboard.html.twig', {project: project, ga4: ga4}, with_context: false) }}
         {% else %}
             <h1>Projekty</h1>
             <p>V této instalaci zatím není žádný projekt. Založte ho pomocí konzole.</p>

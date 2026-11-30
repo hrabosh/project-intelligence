@@ -31,6 +31,7 @@ final class GenerateDailyBriefHandler
             $run['project_timezone'],
             new \DateTimeImmutable($run['cutoff_at']),
             $run['search_generation'],
+            $run['ga4_generation'],
         );
         $input = $evidence['input'];
         $modelInput = $this->presentation->modelInput($input);

@@ -1,17 +1,41 @@
+x-database-environment: &database-environment
+  APP_ENV: dev
+  DATABASE_URL: postgresql://project:local-db@db:5432/project
+  TEST_DATABASE_URL: postgresql://project:local-db@db:5432/project_test?serverVersion=17.12
+
+x-operations: &operations
+  image: ${COMPOSE_PROJECT_NAME}-app
+  profiles: [operations]
+  environment: *database-environment
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
 services:
   app:
     build: .
+    image: ${COMPOSE_PROJECT_NAME}-app
     environment:
-      APP_ENV: dev
+      <<: *database-environment
       APP_SECRET: ${APP_SECRET:-}
       APP_ADMIN_PASSWORD_HASH: ${APP_ADMIN_PASSWORD_HASH:-}
-      DATABASE_URL: postgresql://project:local-db@db:5432/project
-      TEST_DATABASE_URL: postgresql://project:local-db@db:5432/project_test?serverVersion=17.12
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+
+  worker:
+    <<: *operations
+    env_file:
+      - path: .env.better-stack
+        required: false
+    command: ["php", "bin/console", "messenger:consume", "operations", "--time-limit=3600", "--memory-limit=128M"]
+
+  scheduler:
+    <<: *operations
+    command: ["sh", "-c", "while true; do php bin/console app:operations:tick; sleep 60; done"]
 
   db:
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7

@@ -1,0 +1,11 @@
+{% if navigation %}
+    <nav aria-label="Projekty">
+        <ul>
+            {% for item in navigation %}
+                <li>
+                    <a href="{{ path('app_project', {slug: item.slug}) }}"{% if item.slug == current_slug %} aria-current="page"{% endif %}>{{ item.name }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}

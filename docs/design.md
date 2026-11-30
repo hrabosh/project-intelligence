@@ -25,8 +25,8 @@ První instalace má jednoho správce a více projektů. Veřejná registrace, p
 | Nasazení | Samostatná aplikace s vlastní databází a přístupovými údaji; dostupnost produktů na ní nesmí záviset. |
 | Backend | PHP 8.4 a Symfony 7.4 LTS. Přesné verze závislostí a image jsou v `composer.lock` a konfiguraci Dockeru. |
 | Úložiště | PostgreSQL. Bez samostatného analytického skladu pro první objemy. |
-| UI | Twig a malé množství JavaScriptu podle skutečné potřeby. Samostatné SPA není podmínkou. |
-| Úlohy | Symfony Messenger s databázovým transportem při prvním asynchronním sběru. Plánování zavést v PI-002; na startu není nutný Redis. |
+| UI | Twig vykresluje projektové stránky, stav monitorů a přehledy. Filtrované grafy se sdíleným stavem mohou využít samostatnou komponentu React nebo Vue vloženou do stránky. O frameworku rozhodneme podle konkrétní obrazovky. |
+| Úlohy | Symfony Messenger ukládá úlohy Better Stack do PostgreSQL. Lokální profil Compose spouští plánovač a worker. |
 | Modulárnost | Oddělit správu projektů, konektory, data a přehledy uvnitř jednoho procesu. Nevytvářet předem prázdné balíky. |
 | AI | Jedno aplikační rozhraní a zpočátku jeden skutečný poskytovatel plus testovací fake. Konkrétní model je konfigurace a volba pro PI-004. |
 | Integrace produktů | Verzovaný HTTP kontrakt pro agregáty; SDK až po dvou skutečných integracích. |

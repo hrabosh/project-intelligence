@@ -4,17 +4,7 @@
 
 {% block body %}
 <div class="shell workspace">
-    {% if navigation %}
-        <nav aria-label="Projekty">
-            <ul>
-                {% for item in navigation %}
-                    <li>
-                        <a href="{{ path('app_project', {slug: item.slug}) }}"{% if project and item.slug == project.slug %} aria-current="page"{% endif %}>{{ item.name }}</a>
-                    </li>
-                {% endfor %}
-            </ul>
-        </nav>
-    {% endif %}
+    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: project ? project.slug : null}, with_context: false) }}
     <main>
         {% if project %}
             <h1>{{ project.name }}</h1>
@@ -23,11 +13,12 @@
                 <p>Ukázkový projekt se syntetickými údaji.</p>
             {% endif %}
             <dl>
-                <dt>Časové pásmo</dt>
+                <dt>Časové pásmo zobrazení</dt>
                 <dd id="project-timezone">{{ project.timezone }}</dd>
                 <dt>Identifikátor projektu</dt>
                 <dd id="project-id">{{ project.id }}</dd>
             </dl>
+            {{ include('_operations_dashboard.html.twig', {project: project, operations: operations}, with_context: false) }}
         {% else %}
             <h1>Projekty</h1>
             <p>V této instalaci zatím není žádný projekt. Založte ho pomocí konzole.</p>

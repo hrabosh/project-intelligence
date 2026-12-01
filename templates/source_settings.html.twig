@@ -3,22 +3,30 @@
 {% block title %}Zdroje · {{ project.name }} | Project Intelligence{% endblock %}
 
 {% block content %}
+{% set connectors = {
+    'better-stack': {label: 'Better Stack', purpose: 'Stav monitorů a potvrzené incidenty.', data: operations},
+    'search-console': {label: 'Search Console', purpose: 'Kliknutí a zobrazení ve vyhledávání Google.', data: searchConsole},
+    'ga4': {label: 'Google Analytics 4', purpose: 'Návštěvnost a klíčové události.', data: ga4},
+} %}
 <header class="page-heading">
     <h1>Zdroje projektu</h1>
-    <p class="page-subtitle">Přiřazení, poslední importy a pokrytí dat</p>
+    {% if not project.isDemo and not operations.configured and not searchConsole.configured and not ga4.configured %}
+        <p>Vyberte první zdroj a uložte jeho přístup. Výsledek importu se zobrazí u zdroje.</p>
+    {% endif %}
 </header>
+{% for message in app.flashes('project_created') %}
+    <p role="status">{{ message }}</p>
+{% endfor %}
 {% if project.isDemo %}
     <p class="demo-label">Demo · nastavení zdrojů je dostupné u běžných projektů.</p>
 {% elseif not credential_storage_ready %}
     <p class="ops-warning">Pro uložení přístupu nastavte šifrovací klíč této instalace.</p>
 {% endif %}
 
-{{ include('_source_status.html.twig', {project: project, sources: sources, operations: operations, searchConsole: searchConsole, ga4: ga4}, with_context: false) }}
-{{ include('_product_metrics_dashboard.html.twig', {project: project, datasets: productMetrics}, with_context: false) }}
-
-{% for provider, source in sources %}
+{% for provider, connector in connectors %}
+    {% set source = sources[provider] ?? null %}
     <section id="{{ provider }}" aria-labelledby="{{ provider }}-heading" class="ops-section">
-        <h2 id="{{ provider }}-heading">{{ source.label }}</h2>
+        <h2 id="{{ provider }}-heading">{{ connector.label }}</h2>
         {% set errors = app.flashes('source_error_' ~ provider) %}
         {% for message in errors %}
             <p class="error" role="alert">{{ message }}</p>
@@ -26,21 +34,21 @@
         {% for message in app.flashes('source_success_' ~ provider) %}
             <p role="status">{{ message }}</p>
         {% endfor %}
-        {% if source.mode == 'managed' %}
-            <p>Přístupové údaje jsou uložené v aplikaci. Prázdná pole je ponechají.</p>
-        {% elseif source.mode == 'environment' %}
-            <p>Přístup se načítá z prostředí. Zadáním nových údajů přenesete jeho správu do aplikace.</p>
+        {% if connector.data.configured %}
+            {{ include('_source_status.html.twig', {project: project, data: connector.data, provider: provider}, with_context: false) }}
         {% else %}
-            <p>Čeká na konfiguraci.</p>
+            <p class="muted">{{ connector.purpose }}</p>
         {% endif %}
-        {% if source.mode != 'missing' %}
-            <p><a href="#connections-title">Stav importu</a></p>
-        {% endif %}
-        {% if credential_storage_ready %}
-            <details{{ source.mode == 'missing' or errors ? ' open' : '' }}>
-                <summary>{{ source.mode == 'missing' ? 'Připojit zdroj' : 'Upravit připojení' }}</summary>
+        {% if source and credential_storage_ready %}
+            <details{{ errors ? ' open' : '' }}>
+                <summary>{{ source.mode == 'missing' ? 'Připojit ' ~ connector.label : 'Upravit připojení' }}</summary>
                 <form method="post" class="source-form" action="{{ path('app_source_save', {slug: project.slug, source: provider}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('source-' ~ project.id ~ '-' ~ provider) }}">
+                    {% if source.mode == 'managed' %}
+                        <p>Přístupové údaje jsou uložené v aplikaci. Prázdná pole je ponechají.</p>
+                    {% elseif source.mode == 'environment' %}
+                        <p>Přístup se načítá z prostředí. Zadáním nových údajů přenesete jeho správu do aplikace.</p>
+                    {% endif %}
                     {% if provider == 'better-stack' %}
                         <label for="better-stack-monitors">ID monitorů</label>
                         <input id="better-stack-monitors" name="monitors" value="{{ source.values.monitors }}" placeholder="Například 12345, 67890" maxlength="4096" required>
@@ -84,4 +92,7 @@
         {% endif %}
     </section>
 {% endfor %}
+{% if productMetrics %}
+    {{ include('_product_metrics_dashboard.html.twig', {project: project, datasets: productMetrics}, with_context: false) }}
+{% endif %}
 {% endblock %}

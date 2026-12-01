@@ -91,6 +91,11 @@ final class OperationsFlowTest extends WebTestCase
         self::assertNull($this->operations->evidence($south, $first['snapshot']['id']));
         $this->assertEvidencePages($north, $south, $first['snapshot']['id']);
 
+        $this->browser->request('GET', '/projects/'.$north->slug.'/source-status');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#better-stack', 'Úplný import');
+        self::assertSelectorExists('#better-stack a[href="/projects/'.$north->slug.'/operations/evidence/'.$first['snapshot']['id'].'"]');
+
         $this->clock->modify('+5 minutes');
         self::assertTrue($this->operations->enqueue($north, $this->clock->now(), $bus));
         $partial = $this->responses('Vynechat částečné údaje', 'down', 'Started', next: 'https://incidents.betterstack.com/api/v5/incidents?page=2');

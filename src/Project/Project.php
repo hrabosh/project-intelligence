@@ -8,6 +8,7 @@ use Symfony\Component\Uid\Uuid;
 
 final readonly class Project
 {
+    public const string DEFAULT_TIMEZONE = 'Europe/Prague';
     public const string SLUG_PATTERN = '[a-z0-9]+(?:-[a-z0-9]+)*';
 
     public function __construct(

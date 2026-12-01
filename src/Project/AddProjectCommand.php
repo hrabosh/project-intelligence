@@ -27,7 +27,7 @@ final class AddProjectCommand extends Command
         $this
             ->addArgument('slug', InputArgument::REQUIRED, 'Slug projektu pro adresu stránky.')
             ->addArgument('name', InputArgument::REQUIRED, 'Zobrazovaný název.')
-            ->addArgument('timezone', InputArgument::OPTIONAL, 'Časové pásmo IANA.', 'Europe/Prague')
+            ->addArgument('timezone', InputArgument::OPTIONAL, 'Časové pásmo IANA.', Project::DEFAULT_TIMEZONE)
             ->addOption('demo', null, InputOption::VALUE_NONE, 'Označí projekt jako demo.');
     }
 

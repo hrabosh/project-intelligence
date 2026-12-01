@@ -12,12 +12,21 @@
     {% set comparisonAttempt = searchConsole.comparison_attempt %}
     {% set seoBlocked = comparisonAttempt and comparisonAttempt.outcome != 'success' %}
     {% set canCompare = seoSnapshot and seoSnapshot.outcome == 'success' and seoSnapshot.payload.comparison is not null and not seoBlocked %}
+    {% set needsSource = not project.isDemo and not operations.configured and not searchConsole.configured and not ga4.configured
+        and not productMetrics and not dailyBrief and not recommendations %}
 
     <header class="page-heading">
         <h1>Provozní přehled</h1>
-        <p class="page-subtitle"><strong id="project-name">{{ project.name }}</strong> · <span id="project-timezone">{{ project.timezone }}</span> · <a href="{{ path(project.isDemo ? 'app_project_source_status' : 'app_source_settings', {slug: project.slug}) }}">Zdroje projektu</a></p>
+        <p class="page-subtitle"><strong id="project-name">{{ project.name }}</strong> · <span id="project-timezone">{{ project.timezone }}</span>{% if not needsSource %} · <a href="{{ path(project.isDemo ? 'app_project_source_status' : 'app_source_settings', {slug: project.slug}) }}">Zdroje projektu</a>{% endif %}</p>
     </header>
 
+{% if needsSource %}
+    <section class="ops-section setup-panel" aria-labelledby="first-source-title">
+        <h2 id="first-source-title">Připojte první zdroj</h2>
+        <p>Vyberte službu, ze které chcete sledovat provoz, vyhledávání nebo návštěvnost.</p>
+        <a class="action-link" href="{{ path('app_source_settings', {slug: project.slug}) }}">Připojit zdroj</a>
+    </section>
+{% else %}
     <dl class="metric-strip">
         <div>
             <dt>Monitory ve stavu dostupný</dt>
@@ -86,12 +95,15 @@
     {{ include('_product_metrics_dashboard.html.twig', {project: project, datasets: productMetrics}, with_context: false) }}
     {{ include('_recommendations.html.twig', {project: project, recommendations: recommendations}, with_context: false) }}
 
+{% endif %}
+
     <p class="project-meta">ID projektu <span id="project-id">{{ project.id }}</span></p>
 {% endblock %}
 
 {% block body %}
 <main class="shell page" id="main-content" tabindex="-1">
     <h1>Projekty</h1>
-    <p>V této instalaci zatím není žádný projekt. Založte ho pomocí konzole.</p>
+    <p>Založte projekt a vyberte zdroj dat, který chcete sledovat.</p>
+    <a class="action-link" href="{{ path('app_project_new') }}">Přidat projekt</a>
 </main>
 {% endblock %}

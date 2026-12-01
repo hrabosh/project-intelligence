@@ -71,6 +71,7 @@ final class SourceSettingsFlowTest extends WebTestCase
         self::assertResponseRedirects($path.'#better-stack', 303);
         $this->browser->followRedirect();
         self::assertSelectorTextContains('[role="status"]', 'Nastavení uloženo');
+        self::assertSelectorTextContains('#better-stack', 'Čeká na první import');
         $this->browser->submitForm('Uložit Search Console', [
             'property' => 'sc-domain:example.org', 'type' => 'web', 'country' => 'CZE',
             'client_id' => 'fixture-search-client', 'client_secret' => 'fixture-search-secret', 'refresh_token' => 'fixture-search-refresh',
@@ -134,6 +135,8 @@ final class SourceSettingsFlowTest extends WebTestCase
         self::assertSame(1, $ga4Http->getRequestsCount());
         self::assertSame('configuration', $search->dashboard($project)['attempt']['outcome']);
         self::assertSame('configuration', $ga4->dashboard($project)['attempt']['outcome']);
+        $this->browser->request('GET', $path);
+        self::assertSelectorTextContains('#better-stack', 'Chyba nastavení nebo přístupu');
 
         $original = $operations->configuration($project->id);
         $this->browser->submitForm('Uložit Better Stack', ['monitors' => '42, 43', 'api_token' => '']);

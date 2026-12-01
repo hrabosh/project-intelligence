@@ -30,6 +30,9 @@ final class ProjectAccessTest extends WebTestCase
         $client->request('GET', '/projects/unknown');
         self::assertResponseRedirects('/login');
 
+        $client->request('POST', '/new-project', ['name' => 'Nepřihlášený projekt']);
+        self::assertResponseRedirects('/login');
+
         foreach (['investigation', 'history', 'source-status'] as $section) {
             $client->request('GET', '/projects/'.self::NORTH_SLUG.'/'.$section);
             self::assertResponseRedirects('/login');
@@ -117,6 +120,55 @@ final class ProjectAccessTest extends WebTestCase
             $client->request('GET', '/projects/'.self::SOUTH_SLUG);
             self::assertResponseRedirects('/login');
         } finally {
+            $this->removeProjects();
+        }
+    }
+
+    public function testAdminCreatesProjectInBrowserAndContinuesToSourceSettings(): void
+    {
+        $client = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $slug = 'pilotni-projekt';
+        $connection->delete('project', ['slug' => $slug]);
+        $this->seedProjects();
+
+        try {
+            $client->request('GET', '/projects/'.self::NORTH_SLUG);
+            $client->followRedirect();
+            $client->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => self::PASSWORD]);
+            $client->followRedirect();
+            $client->clickLink('Přidat projekt');
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextSame('main h1', 'Přidat projekt');
+
+            $client->request('POST', '/new-project', ['name' => 'Pilotní projekt']);
+            self::assertResponseStatusCodeSame(403);
+            self::assertFalse($connection->fetchOne('SELECT id FROM project WHERE slug = ?', [$slug]));
+
+            $client->request('GET', '/new-project');
+            $client->submitForm('Vytvořit projekt', ['name' => 'Pilotní projekt', 'timezone' => 'Europe/Bratislava']);
+            self::assertResponseRedirects('/projects/'.$slug.'/sources', 303);
+            $client->followRedirect();
+            self::assertSelectorTextContains('[role="status"]', 'Projekt byl vytvořen');
+            self::assertSelectorTextContains('main', 'Vyberte první zdroj');
+            self::assertSelectorExists('#better-stack details:not([open])');
+            self::assertSelectorExists('#ga4 details:not([open])');
+
+            $client->request('GET', '/projects/'.$slug);
+            self::assertSelectorTextSame('#project-name', 'Pilotní projekt');
+            self::assertSelectorTextSame('#project-timezone', 'Europe/Bratislava');
+            self::assertSelectorExists('main a[href="/projects/'.$slug.'/sources"]');
+            self::assertSelectorNotExists('.metric-strip');
+
+            $client->request('GET', '/new-project');
+            $client->submitForm('Vytvořit projekt', ['name' => 'Pilotní projekt']);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[role="alert"]', 'Tato adresa už patří jinému projektu');
+            self::assertSelectorExists('#project-slug[value="pilotni-projekt"]');
+            self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM project WHERE slug = ?', [$slug]));
+            self::assertSame(self::NORTH_ID, $connection->fetchOne('SELECT id FROM project WHERE slug = ?', [self::NORTH_SLUG]));
+        } finally {
+            $connection->delete('project', ['slug' => $slug]);
             $this->removeProjects();
         }
     }

@@ -167,6 +167,23 @@ final class SearchConsoleFlowTest extends WebTestCase
         self::assertSame('incomplete', $snapshot['outcome']);
         self::assertNotContains('2026-11-25', $snapshot['payload']['current']['coverage']);
         self::assertNull($snapshot['payload']['comparison']);
+
+        $this->clock->modify('+2 seconds');
+        self::assertTrue($this->store->enqueue($project->id, '2026-11-26', null, $bus));
+        $this->handler($this->fixtureClient(
+            self::NORTH, 'web', '2026-11-26', '2026-11-26', 101, filtered: true, exactEnd: true,
+        ))($this->jobs[1]);
+        $repaired = $this->store->dashboard($project);
+        self::assertSame('success', $repaired['snapshot']['outcome']);
+        self::assertSame('success', $repaired['comparison_attempt']['outcome']);
+
+        $this->browser->request('GET', '/projects/'.$project->slug);
+        $this->browser->followRedirect();
+        $this->browser->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => 'local-test-password']);
+        $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.seo-comparison');
+        self::assertSelectorTextSame('#gsc-clicks', '101');
     }
 
     public function testIdenticalBackfillReusesSnapshotAndCorrectionsKeepOldVersions(): void
@@ -287,8 +304,9 @@ final class SearchConsoleFlowTest extends WebTestCase
         int $clicks,
         bool $filtered = false,
         ?string $missingScopedDay = null,
+        bool $exactEnd = false,
     ): MockHttpClient {
-        return new MockHttpClient(static function (string $method, string $url, array $options) use ($property, $type, $lastFinal, $requestedEnd, $clicks, $filtered, $missingScopedDay): MockResponse {
+        return new MockHttpClient(static function (string $method, string $url, array $options) use ($property, $type, $lastFinal, $requestedEnd, $clicks, $filtered, $missingScopedDay, $exactEnd): MockResponse {
             self::assertSame('POST', $method);
             if ($url === 'https://oauth2.googleapis.com/token') {
                 return new MockResponse('{"access_token":"test-access","token_type":"Bearer","scope":"https://www.googleapis.com/auth/webmasters.readonly"}');
@@ -300,7 +318,7 @@ final class SearchConsoleFlowTest extends WebTestCase
             self::assertSame($type, $request['type']);
             $dimension = $request['dimensions'][0] ?? null;
             $scopeProbe = $dimension === 'date' && $request['endDate'] === $requestedEnd;
-            if ($filtered && !$scopeProbe) {
+            if ($filtered && (!$scopeProbe || $exactEnd)) {
                 self::assertSame(
                     [['dimension' => 'country', 'operator' => 'equals', 'expression' => 'CZE'], ['dimension' => 'device', 'operator' => 'equals', 'expression' => 'MOBILE']],
                     $request['dimensionFilterGroups'][0]['filters'],

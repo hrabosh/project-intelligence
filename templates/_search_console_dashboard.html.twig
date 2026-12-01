@@ -16,7 +16,7 @@
     {% endif %}
     {% if snapshot %}
         {% if seoBlocked %}
-            <p class="ops-warning"><strong>Import pro konec období {{ format.date(comparisonAttempt.requested_end) }} je neúplný nebo selhal.</strong> Srovnání čeká na úplný import.</p>
+            <p class="ops-warning"><strong>Import pro konec období {{ format.date(comparisonAttempt.period_end) }} je neúplný nebo selhal.</strong> Srovnání čeká na úplný import.</p>
         {% elseif canCompare %}
             {% if searchConsole.stale %}
                 <p class="ops-warning">Starší podklady. Měřené období končí před více než pěti dny v pásmu zdroje.</p>

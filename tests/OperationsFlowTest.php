@@ -120,6 +120,28 @@ final class OperationsFlowTest extends WebTestCase
         self::assertSame($first['snapshot']['payload'], $this->operations->evidence($north, $first['snapshot']['id'])['payload']);
     }
 
+    public function testOverviewRequiresCurrentChecksEvenWhenTheImportIsFresh(): void
+    {
+        $this->clock = new MockClock(new \DateTimeImmutable('-3 minutes'));
+        $this->operations = new OperationsStore($this->db, $this->clock);
+        $project = $this->project('Sever', 'Europe/Prague');
+        $url = '/projects/'.$project->slug;
+        $bus = $this->recordingBus();
+        $this->browser->request('GET', $url);
+        $this->browser->followRedirect();
+        $this->browser->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => 'local-test-password']);
+
+        foreach ([null, $this->clock->now()->modify('-30 minutes')->format(DATE_ATOM), $this->clock->now()->format(DATE_ATOM)] as $index => $checkedAt) {
+            self::assertTrue($this->operations->enqueue($project, $this->clock->now(), $bus));
+            $this->handler(new MockHttpClient($this->responses('Monitor Sever', 'up', 'Started', checkedAt: $checkedAt)))($this->jobs[$index]);
+            self::assertSame('success', $this->operations->dashboard($project)['attempt']['outcome']);
+            $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextSame('#available-monitors', $index === 2 ? '1/1' : '—');
+            $this->clock->modify('+30 seconds');
+        }
+    }
+
     public function testOldJobsAndChangedConfigurationCannotOverwriteTheActiveSnapshot(): void
     {
         $project = $this->project('Sever', 'Europe/Prague');
@@ -299,8 +321,13 @@ final class OperationsFlowTest extends WebTestCase
     }
 
     /** @return list<MockResponse> */
-    private function responses(string $name, string $status, string $incidentStatus, ?string $next = null): array
-    {
+    private function responses(
+        string $name,
+        string $status,
+        string $incidentStatus,
+        ?string $next = null,
+        ?string $checkedAt = '2026-11-30T07:00:00Z',
+    ): array {
         return [
             new MockResponse(json_encode(['data' => [
                 'id' => '11',
@@ -308,7 +335,7 @@ final class OperationsFlowTest extends WebTestCase
                 'attributes' => [
                     'pronounceable_name' => $name,
                     'status' => $status,
-                    'last_checked_at' => '2026-11-30T07:00:00Z',
+                    'last_checked_at' => $checkedAt,
                 ],
             ]], JSON_THROW_ON_ERROR)),
             new MockResponse(json_encode([

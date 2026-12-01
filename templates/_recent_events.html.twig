@@ -2,7 +2,7 @@
 
 {% set imports = [
     {source: 'Better Stack', attempt: operations.attempt},
-    {source: 'Search Console', attempt: searchConsole.attempt},
+    {source: 'Search Console', key: 'search-console', attempt: searchConsole.attempt},
     {source: 'GA4', attempt: ga4.attempt|default(null)},
 ]|filter(event => event.attempt)|sort((a, b) => b.attempt.finished_at|date('U') <=> a.attempt.finished_at|date('U')) %}
 <section class="ops-section" aria-labelledby="recent-events-title">
@@ -21,7 +21,7 @@
                         <tr>
                             <td>{{ times.timestamp(event.attempt.finished_at, project.timezone) }}</td>
                             <th scope="row">{{ event.source }}</th>
-                            <td class="{{ event.attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">{{ include('_import_outcome.html.twig', {outcome: event.attempt.outcome}, with_context: false) }}</td>
+                            <td class="{{ event.attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">{{ include('_import_outcome.html.twig', {outcome: event.attempt.outcome, source: event.key|default(null)}, with_context: false) }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

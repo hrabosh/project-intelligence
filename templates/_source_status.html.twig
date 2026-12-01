@@ -30,7 +30,7 @@
                         <td>{{ data.configured ? 'Nastaveno' : 'Čeká na konfiguraci' }}</td>
                         <td>
                             {% if attempt %}
-                                <span class="{{ attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">{{ include('_import_outcome.html.twig', {outcome: attempt.outcome}, with_context: false) }}</span><br>
+                                <span class="{{ attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">{{ include('_import_outcome.html.twig', {outcome: attempt.outcome, source: key}, with_context: false) }}</span><br>
                                 {{ times.timestamp(attempt.finished_at, project.timezone) }}
                             {% else %}
                                 Zatím žádný pokus
@@ -50,8 +50,14 @@
                                     Začátky incidentů
                                 {% else %}
                                     {{ dates.date(snapshot.current_start) }} – {{ dates.date(snapshot.current_end) }}<br>
-                                    {{ snapshot.source_timezone }} · {{ include('_import_outcome.html.twig', {outcome: snapshot.outcome}, with_context: false) }}
-                                    {% if key == 'search-console' %}<br>{{ snapshot.payload.current.coverage|length }} doložených dní ze 7{% endif %}
+                                    {{ snapshot.source_timezone }} · {{ include('_import_outcome.html.twig', {outcome: snapshot.outcome, source: key}, with_context: false) }}
+                                    {% if key == 'search-console' %}
+                                        <br>{{ snapshot.payload.current.coverage|length }} doložených dní ze 7
+                                        {% if snapshot.payload.current.pages_limited or snapshot.payload.current.queries_limited
+                                            or snapshot.payload.previous.pages_limited or snapshot.payload.previous.queries_limited %}
+                                            <br><span class="ops-warning">Omezený výběr stránek nebo dotazů</span>
+                                        {% endif %}
+                                    {% endif %}
                                 {% endif %}
                                 {% if data.stale %}<br><span class="ops-warning">Starší podklady</span>{% endif %}
                             {% else %}

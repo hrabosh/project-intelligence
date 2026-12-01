@@ -3,7 +3,6 @@
 {% set attempt = searchConsole.attempt %}
 {% set snapshot = searchConsole.snapshot %}
 {% set outcomes = {
-    success: 'Úplné souhrnné metriky',
     configuration: 'Chyba nastavení nebo přístupu',
     incomplete: 'Neúplný import',
     unavailable: 'Search Console je dočasně nedostupná',
@@ -17,7 +16,7 @@
     {% endif %}
     {% if snapshot %}
         {% if seoBlocked %}
-            <p class="ops-warning"><strong>Poslední pokus je neúplný nebo selhal.</strong> Srovnání čeká na úplný import.</p>
+            <p class="ops-warning"><strong>Import pro konec období {{ format.date(comparisonAttempt.requested_end) }} je neúplný nebo selhal.</strong> Srovnání čeká na úplný import.</p>
         {% elseif canCompare %}
             {% if searchConsole.stale %}
                 <p class="ops-warning">Starší podklady. Měřené období končí před více než pěti dny v pásmu zdroje.</p>
@@ -46,7 +45,7 @@
                 <dt>Poslední pokus o import</dt>
                 {% if attempt is not null %}
                     <dd>
-                        <strong{% if attempt.outcome != 'success' %} class="ops-warning"{% endif %}>{{ outcomes[attempt.outcome] ?? 'Neznámý výsledek importu' }}</strong><br>
+                        <strong{% if attempt.outcome != 'success' %} class="ops-warning"{% endif %}>{{ outcomes[attempt.outcome] ?? include('_import_outcome.html.twig', {outcome: attempt.outcome, source: 'search-console'}, with_context: false) }}</strong><br>
                         {{ display_time.timestamp(attempt.finished_at, project.timezone) }}
                         <br>{{ attempt.scheduled_day ? 'Denní import' : 'Zpětný import' }}, požadovaný konec {{ format.date(attempt.requested_end) }} (pacifické pásmo)
                     </dd>

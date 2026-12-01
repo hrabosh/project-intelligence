@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Recommendation;
 
 use App\Operations\BetterStackClient;
+use App\Operations\MonitorCheck;
 use App\SearchConsole\SearchConsoleImport;
 use App\SearchConsole\SearchConsolePeriod;
 
@@ -58,11 +59,8 @@ final class RecommendationSignals
         $freshSince = $importedAt->modify('-15 minutes');
         $signals = [];
         foreach ($monitors as $monitor) {
-            if ($monitor['checked_at'] === null || !in_array($monitor['status'], ['up', 'down'], true)) {
-                continue;
-            }
-            $checkedAt = new \DateTimeImmutable($monitor['checked_at']);
-            if ($checkedAt < $freshSince || $checkedAt > $importedAt) {
+            $checkedAt = MonitorCheck::verifiedAt($monitor['status'], $monitor['checked_at'], $freshSince, $importedAt);
+            if ($checkedAt === null) {
                 continue;
             }
             $signals[] = $scope + [

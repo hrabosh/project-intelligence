@@ -102,6 +102,12 @@ final class OperationsFlowTest extends WebTestCase
         self::assertSame($first['snapshot']['id'], $failed['snapshot']['id']);
         self::assertSame('Monitor Sever', $failed['snapshot']['payload']['monitors'][0]['name']);
 
+        $this->browser->request('GET', '/projects/'.$north->slug);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#operations', 'Aktuální stav není ověřený');
+        self::assertSelectorNotExists('#operations .incident-axis');
+        self::assertSelectorExists('#operations a[href="/projects/'.$north->slug.'/operations/evidence/'.$first['snapshot']['id'].'"]');
+
         $this->clock->modify('+5 minutes');
         self::assertTrue($this->operations->enqueue($north, $this->clock->now(), $bus));
         $this->handler(new MockHttpClient($this->responses('Monitor Sever', 'down', 'Resolved')))($this->jobs[3]);

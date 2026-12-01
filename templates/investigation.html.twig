@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Investigace · {{ project.name }} | Project Intelligence{% endblock %}
+
+{% block content %}
+    <header class="page-heading">
+        <h1>Investigace</h1>
+        <p class="page-subtitle">Stav monitorů a potvrzené incidenty</p>
+    </header>
+    <div class="overview-grid">
+        {{ include('_operations_dashboard.html.twig', {project: project, operations: operations}, with_context: false) }}
+        <div class="panel-stack">
+            {{ include('_telemetry_gaps.html.twig', with_context: false) }}
+            <section class="ops-section" aria-labelledby="traces-title">
+                <h2 id="traces-title">Trace a aplikační logy</h2>
+                <p class="data-gap">Data nejsou dostupná. Podklady Better Stack neobsahují trace ani aplikační logy.</p>
+            </section>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% import '_operations_time.html.twig' as times %}
+
+{% set imports = [
+    {source: 'Better Stack', attempt: operations.attempt},
+    {source: 'Search Console', attempt: searchConsole.attempt},
+    {source: 'GA4', attempt: ga4.attempt|default(null)},
+]|filter(event => event.attempt)|sort((a, b) => b.attempt.finished_at|date('U') <=> a.attempt.finished_at|date('U')) %}
+<section class="ops-section" aria-labelledby="recent-events-title">
+    <header class="panel-heading">
+        <h2 id="recent-events-title">Poslední pokusy o import</h2>
+        {% if app.current_route != 'app_project_history' %}
+            <a href="{{ path('app_project_history', {slug: project.slug}) }}">Historie →</a>
+        {% endif %}
+    </header>
+    {% if imports %}
+        <div class="search-table" role="region" aria-labelledby="recent-events-title" tabindex="0">
+            <table class="event-table">
+                <thead><tr><th scope="col">Čas ({{ project.timezone }})</th><th scope="col">Zdroj</th><th scope="col">Výsledek</th></tr></thead>
+                <tbody>
+                    {% for event in imports %}
+                        <tr>
+                            <td>{{ times.timestamp(event.attempt.finished_at, project.timezone) }}</td>
+                            <th scope="row">{{ event.source }}</th>
+                            <td class="{{ event.attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">{{ include('_import_outcome.html.twig', {outcome: event.attempt.outcome}, with_context: false) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Zatím žádný pokus o import.</p>
+    {% endif %}
+</section>

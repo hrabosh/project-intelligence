@@ -131,6 +131,16 @@ final class SearchConsoleFlowTest extends WebTestCase
         self::assertNull($partial['payload']['current']['total']);
         self::assertNull($partial['payload']['comparison']);
         self::assertSame(0, $partial['payload']['previous']['total']['clicks']);
+
+        $this->browser->request('GET', '/projects/'.$project->slug);
+        $this->browser->followRedirect();
+        $this->browser->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => 'local-test-password']);
+        $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#search-console', 'Poslední pokus je neúplný');
+        self::assertSelectorNotExists('.seo-comparison');
+        self::assertSelectorTextSame('#gsc-clicks', '—');
+        self::assertSelectorExists('#search-console a[href="/projects/'.$project->slug.'/search-console/evidence/'.$original['id'].'"]');
     }
 
     public function testScopedGapCannotMoveTheComparisonToAnOlderDate(): void

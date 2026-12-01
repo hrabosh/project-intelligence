@@ -44,12 +44,16 @@ final class ProjectRepository
         );
     }
 
-    /** @return list<array{slug: string, name: string}> */
+    /** @return list<array{slug: string, name: string, is_demo: bool}> */
     public function listForNavigation(): array
     {
         return array_map(
-            static fn (array $row): array => ['slug' => (string) $row['slug'], 'name' => (string) $row['name']],
-            $this->connection->fetchAllAssociative('SELECT slug, name FROM project ORDER BY name, slug'),
+            static fn (array $row): array => [
+                'slug' => (string) $row['slug'],
+                'name' => (string) $row['name'],
+                'is_demo' => (bool) $row['is_demo'],
+            ],
+            $this->connection->fetchAllAssociative('SELECT slug, name, is_demo FROM project ORDER BY name, slug'),
         );
     }
 }

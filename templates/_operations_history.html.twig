@@ -1,0 +1,32 @@
+<section class="ops-section" aria-labelledby="daily-brief-title">
+    <h2 id="daily-brief-title">Denní provozní přehledy</h2>
+    {% if operations.briefs %}
+        <ol class="ops-records">
+            {% for brief in operations.briefs %}
+                <li>
+                    <h3><time datetime="{{ brief.local_date }}">{{ brief.local_date|date('j. n. Y', false) }}</time></h3>
+                    <p class="ops-revision">
+                        Revize {{ brief.revision }}
+                        {% if brief.outcome == 'partial' %}
+                            <strong class="ops-warning">Částečný přehled</strong>
+                        {% endif %}
+                    </p>
+                    {% if brief.observations %}
+                        <ul>
+                            {% for observation in brief.observations %}
+                                <li>{{ observation }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if brief.snapshot_id is not null %}
+                        <p><a href="{{ path('app_operations_evidence', {slug: project.slug, id: brief.snapshot_id}) }}">Podklady č. {{ brief.snapshot_id }}</a></p>
+                    {% else %}
+                        <p>Podklady chybí.</p>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p>Projekt zatím nemá uložený denní přehled.</p>
+    {% endif %}
+</section>

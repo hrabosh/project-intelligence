@@ -42,6 +42,9 @@
 
 <section class="ops-section daily-brief" id="daily-brief" aria-labelledby="project-brief-title">
     <h2 id="project-brief-title">Denní přehled projektu</h2>
+    {% if brief and brief.status == 'ai' %}
+        <p class="panel-note">AI · Interpretace uložených podkladů</p>
+    {% endif %}
     {% if brief is null %}
         <p>Projekt zatím nemá uložený souhrnný přehled.</p>
     {% else %}

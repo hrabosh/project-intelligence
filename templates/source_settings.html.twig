@@ -2,80 +2,85 @@
 
 {% block title %}Zdroje · {{ project.name }} | Project Intelligence{% endblock %}
 
-{% block body %}
-<div class="shell workspace">
-    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: null}, with_context: false) }}
-    <main>
-        <p><a href="{{ path('app_project', {slug: project.slug}) }}">Přehled projektu {{ project.name }}</a></p>
-        <h1>Zdroje projektu</h1>
-        {% for message in app.flashes('source_success') %}
-            <p role="status">{{ message }}</p>
-        {% endfor %}
-        {% for message in app.flashes('source_error') %}
-            <p class="error" role="alert">{{ message }}</p>
-        {% endfor %}
-        {% if not credential_storage_ready %}
-            <p class="ops-warning">Pro uložení přístupu nastavte šifrovací klíč této instalace.</p>
-        {% endif %}
+{% block content %}
+<header class="page-heading">
+    <h1>Zdroje projektu</h1>
+    <p class="page-subtitle">Přiřazení, poslední importy a pokrytí dat</p>
+</header>
+{% for message in app.flashes('source_success') %}
+    <p role="status">{{ message }}</p>
+{% endfor %}
+{% for message in app.flashes('source_error') %}
+    <p class="error" role="alert">{{ message }}</p>
+{% endfor %}
+{% if project.isDemo %}
+    <p class="demo-label">Demo · nastavení zdrojů je dostupné u běžných projektů.</p>
+{% elseif not credential_storage_ready %}
+    <p class="ops-warning">Pro uložení přístupu nastavte šifrovací klíč této instalace.</p>
+{% endif %}
 
-        {% for provider, source in sources %}
-            <section id="{{ provider }}" aria-labelledby="{{ provider }}-heading" class="ops-section">
-                <h2 id="{{ provider }}-heading">{{ source.label }}</h2>
-                {% if source.mode == 'managed' %}
-                    <p>Přístupové údaje jsou uložené v aplikaci. Prázdná pole je ponechají.</p>
-                {% elseif source.mode == 'environment' %}
-                    <p>Přístup se načítá z prostředí. Zadáním nových údajů přenesete jeho správu do aplikace.</p>
-                {% else %}
-                    <p>Čeká na konfiguraci.</p>
-                {% endif %}
-                {% if source.mode != 'missing' %}
-                    <p><a href="{{ path('app_project', {slug: project.slug, _fragment: provider == 'better-stack' ? 'operations' : provider}) }}">Stav importu</a></p>
-                {% endif %}
-                {% if credential_storage_ready %}
-                    <form method="post" class="source-form" action="{{ path('app_source_save', {slug: project.slug, source: provider}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('source-' ~ project.id ~ '-' ~ provider) }}">
-                        {% if provider == 'better-stack' %}
-                            <label for="better-stack-monitors">ID monitorů</label>
-                            <input id="better-stack-monitors" name="monitors" value="{{ source.values.monitors }}" placeholder="Například 12345, 67890" maxlength="4096" required>
-                            <label for="better-stack-token">Týmový token Incidents</label>
-                            <input id="better-stack-token" type="password" name="api_token" autocomplete="new-password" maxlength="2048"{% if source.mode != 'managed' %} required{% endif %}>
-                        {% elseif provider == 'search-console' %}
-                            <label for="search-console-property">Property Search Console</label>
-                            <input id="search-console-property" name="property" value="{{ source.values.property }}" placeholder="sc-domain:example.org" maxlength="2048" required>
-                            <label for="search-console-type">Typ vyhledávání</label>
-                            <select id="search-console-type" name="type">
-                                {% for type in search_types %}
-                                    <option value="{{ type }}"{% if type == source.values.type %} selected{% endif %}>{{ type }}</option>
-                                {% endfor %}
-                            </select>
-                            <label for="search-console-country">Kód země (volitelné)</label>
-                            <input id="search-console-country" name="country" value="{{ source.values.country }}" placeholder="CZE" maxlength="3">
-                            <label for="search-console-device">Zařízení</label>
-                            <select id="search-console-device" name="device">
-                                {% for device in devices %}
-                                    <option value="{{ device }}"{% if device == source.values.device %} selected{% endif %}>{{ device == '' ? 'Všechna zařízení' : device }}</option>
-                                {% endfor %}
-                            </select>
-                        {% else %}
-                            <label for="ga4-property">Číselné ID GA4 property</label>
-                            <input id="ga4-property" name="property" value="{{ source.values.property }}" inputmode="numeric" maxlength="20" required>
-                            <label for="ga4-timezone">Časové pásmo property</label>
-                            <input id="ga4-timezone" name="timezone" value="{{ source.values.timezone }}" maxlength="80" required>
-                            <label for="ga4-events">Klíčové události (volitelné)</label>
-                            <input id="ga4-events" name="events" value="{{ source.values.events }}" placeholder="Například sign_up, trial_started" maxlength="512">
-                        {% endif %}
-                        {% if provider != 'better-stack' %}
-                            <p>Povolte OAuth rozsah pro čtení <code>{{ provider == 'ga4' ? 'analytics.readonly' : 'webmasters.readonly' }}</code>.</p>
-                            {% for name, label in {client_id: 'OAuth Client ID', client_secret: 'OAuth Client Secret', refresh_token: 'OAuth Refresh Token'} %}
-                                <label for="{{ provider }}-{{ name }}">{{ label }}</label>
-                                <input id="{{ provider }}-{{ name }}" type="password" name="{{ name }}" autocomplete="new-password" maxlength="2048"{% if source.mode != 'managed' %} required{% endif %}>
+{{ include('_source_status.html.twig', {project: project, sources: sources, operations: operations, searchConsole: searchConsole, ga4: ga4}, with_context: false) }}
+{{ include('_product_metrics_dashboard.html.twig', {project: project, datasets: productMetrics}, with_context: false) }}
+
+{% for provider, source in sources %}
+    <section id="{{ provider }}" aria-labelledby="{{ provider }}-heading" class="ops-section">
+        <h2 id="{{ provider }}-heading">{{ source.label }}</h2>
+        {% if source.mode == 'managed' %}
+            <p>Přístupové údaje jsou uložené v aplikaci. Prázdná pole je ponechají.</p>
+        {% elseif source.mode == 'environment' %}
+            <p>Přístup se načítá z prostředí. Zadáním nových údajů přenesete jeho správu do aplikace.</p>
+        {% else %}
+            <p>Čeká na konfiguraci.</p>
+        {% endif %}
+        {% if source.mode != 'missing' %}
+            <p><a href="#connections-title">Stav importu</a></p>
+        {% endif %}
+        {% if credential_storage_ready %}
+            <details{{ source.mode == 'missing' ? ' open' : '' }}>
+                <summary>{{ source.mode == 'missing' ? 'Připojit zdroj' : 'Upravit připojení' }}</summary>
+                <form method="post" class="source-form" action="{{ path('app_source_save', {slug: project.slug, source: provider}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('source-' ~ project.id ~ '-' ~ provider) }}">
+                    {% if provider == 'better-stack' %}
+                        <label for="better-stack-monitors">ID monitorů</label>
+                        <input id="better-stack-monitors" name="monitors" value="{{ source.values.monitors }}" placeholder="Například 12345, 67890" maxlength="4096" required>
+                        <label for="better-stack-token">Týmový token Incidents</label>
+                        <input id="better-stack-token" type="password" name="api_token" autocomplete="new-password" maxlength="2048"{% if source.mode != 'managed' %} required{% endif %}>
+                    {% elseif provider == 'search-console' %}
+                        <label for="search-console-property">Property Search Console</label>
+                        <input id="search-console-property" name="property" value="{{ source.values.property }}" placeholder="sc-domain:example.org" maxlength="2048" required>
+                        <label for="search-console-type">Typ vyhledávání</label>
+                        <select id="search-console-type" name="type">
+                            {% for type in search_types %}
+                                <option value="{{ type }}"{% if type == source.values.type %} selected{% endif %}>{{ type }}</option>
                             {% endfor %}
-                        {% endif %}
-                        <button type="submit">Uložit {{ source.label }}</button>
-                    </form>
-                {% endif %}
-            </section>
-        {% endfor %}
-    </main>
-</div>
+                        </select>
+                        <label for="search-console-country">Kód země (volitelné)</label>
+                        <input id="search-console-country" name="country" value="{{ source.values.country }}" placeholder="CZE" maxlength="3">
+                        <label for="search-console-device">Zařízení</label>
+                        <select id="search-console-device" name="device">
+                            {% for device in devices %}
+                                <option value="{{ device }}"{% if device == source.values.device %} selected{% endif %}>{{ device == '' ? 'Všechna zařízení' : device }}</option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <label for="ga4-property">Číselné ID GA4 property</label>
+                        <input id="ga4-property" name="property" value="{{ source.values.property }}" inputmode="numeric" maxlength="20" required>
+                        <label for="ga4-timezone">Časové pásmo property</label>
+                        <input id="ga4-timezone" name="timezone" value="{{ source.values.timezone }}" maxlength="80" required>
+                        <label for="ga4-events">Klíčové události (volitelné)</label>
+                        <input id="ga4-events" name="events" value="{{ source.values.events }}" placeholder="Například sign_up, trial_started" maxlength="512">
+                    {% endif %}
+                    {% if provider != 'better-stack' %}
+                        <p>Povolte OAuth rozsah pro čtení <code>{{ provider == 'ga4' ? 'analytics.readonly' : 'webmasters.readonly' }}</code>.</p>
+                        {% for name, label in {client_id: 'OAuth Client ID', client_secret: 'OAuth Client Secret', refresh_token: 'OAuth Refresh Token'} %}
+                            <label for="{{ provider }}-{{ name }}">{{ label }}</label>
+                            <input id="{{ provider }}-{{ name }}" type="password" name="{{ name }}" autocomplete="new-password" maxlength="2048"{% if source.mode != 'managed' %} required{% endif %}>
+                        {% endfor %}
+                    {% endif %}
+                    <button type="submit">Uložit {{ source.label }}</button>
+                </form>
+            </details>
+        {% endif %}
+    </section>
+{% endfor %}
 {% endblock %}

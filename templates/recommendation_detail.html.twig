@@ -10,113 +10,108 @@
 
 {% block title %}{{ recommendation.title }} | {{ project.name }} | Project Intelligence{% endblock %}
 
-{% block body %}
-<div class="shell workspace">
-    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: null}, with_context: false) }}
-    <main>
-        <p><a href="{{ path('app_project', {slug: project.slug}) }}#recommendations">Doporučení projektu {{ project.name }}</a></p>
-        <h1>{{ recommendation.title }}</h1>
-        {% if project.isDemo %}
-            <p class="demo-label">Demo</p>
-        {% endif %}
-        {% for message in app.flashes('recommendation_success') %}
-            <p role="status">{{ message }}</p>
-        {% endfor %}
-        {% for message in app.flashes('recommendation_error') %}
-            <p class="error" role="alert">{{ message }}</p>
-        {% endfor %}
+{% block content %}
+<p><a href="{{ path('app_project', {slug: project.slug}) }}#recommendations">Doporučení projektu {{ project.name }}</a></p>
+<h1>{{ recommendation.title }}</h1>
+{% if project.isDemo %}
+    <p class="demo-label">Demo</p>
+{% endif %}
+{% for message in app.flashes('recommendation_success') %}
+    <p role="status">{{ message }}</p>
+{% endfor %}
+{% for message in app.flashes('recommendation_error') %}
+    <p class="error" role="alert">{{ message }}</p>
+{% endfor %}
 
-        <dl class="ops-metadata">
-            <div><dt>Předmět</dt><dd>{{ recommendation.subject_label }}</dd></div>
-            <div><dt>Priorita</dt><dd>{{ recommendation.priority }}</dd></div>
-            <div><dt>Stav doporučení</dt><dd>{{ format.status(recommendation.status) }}</dd></div>
-            <div><dt>Stav podle uložených podkladů</dt><dd>{{ format.condition(recommendation.condition) }}</dd></div>
-            <div><dt>Číslo výskytu</dt><dd>{{ recommendation.episode }}</dd></div>
-            <div><dt>Čas posledního doloženého stavu</dt><dd>{{ display_time.timestamp(recommendation.last_observed_at, recommendation.evidence_source == 'search_console' ? 'America/Los_Angeles' : project.timezone) }}</dd></div>
-            <div><dt>Poslední podklady</dt><dd>{{ format.evidence(recommendation.evidence_source, recommendation.snapshot_id, project.slug) }}</dd></div>
-            {% if recommendation.deferred_until is not null %}
-                <div><dt>Odloženo do</dt><dd>{{ display_date.date(recommendation.deferred_until) }}</dd></div>
-            {% endif %}
-        </dl>
-        {% if recommendation.status == 'done' %}
-            <p>Dokončeno označuje rozhodnutí správce. Dopad změny se vyhodnocuje samostatně.</p>
-        {% endif %}
+<dl class="ops-metadata">
+    <div><dt>Předmět</dt><dd>{{ recommendation.subject_label }}</dd></div>
+    <div><dt>Priorita</dt><dd>{{ recommendation.priority }}</dd></div>
+    <div><dt>Stav doporučení</dt><dd>{{ format.status(recommendation.status) }}</dd></div>
+    <div><dt>Stav podle uložených podkladů</dt><dd>{{ format.condition(recommendation.condition) }}</dd></div>
+    <div><dt>Číslo výskytu</dt><dd>{{ recommendation.episode }}</dd></div>
+    <div><dt>Čas posledního doloženého stavu</dt><dd>{{ display_time.timestamp(recommendation.last_observed_at, recommendation.evidence_source == 'search_console' ? 'America/Los_Angeles' : project.timezone) }}</dd></div>
+    <div><dt>Poslední podklady</dt><dd>{{ format.evidence(recommendation.evidence_source, recommendation.snapshot_id, project.slug) }}</dd></div>
+    {% if recommendation.deferred_until is not null %}
+        <div><dt>Odloženo do</dt><dd>{{ display_date.date(recommendation.deferred_until) }}</dd></div>
+    {% endif %}
+</dl>
+{% if recommendation.status == 'done' %}
+    <p>Dokončeno označuje rozhodnutí správce. Dopad změny se vyhodnocuje samostatně.</p>
+{% endif %}
 
-        {% if recommendation.status in ['new', 'accepted', 'deferred'] %}
-            {% set action = path('app_recommendation_decide', {slug: project.slug, id: recommendation.id}) %}
-            <section class="ops-section" aria-labelledby="recommendation-decision-title">
-                <h2 id="recommendation-decision-title">Rozhodnutí správce</h2>
-                <form method="post" action="{{ action }}" class="recommendation-form">
-                    {{ _self.decision_fields(project, recommendation) }}
-                    <label for="decision-reason">Důvod (nepovinný)</label>
-                    <textarea id="decision-reason" name="reason" rows="2" maxlength="500"></textarea>
-                    <div class="recommendation-actions">
-                        {% if recommendation.status == 'accepted' %}
-                            <button type="submit" name="decision" value="done">Označit za dokončené</button>
-                        {% else %}
-                            <button type="submit" name="decision" value="accept">Přijmout</button>
-                        {% endif %}
-                        <button type="submit" name="decision" value="reject" class="secondary">Odmítnout</button>
-                    </div>
-                </form>
-                <details class="recommendation-defer">
-                    <summary>Odložit doporučení</summary>
-                    <form method="post" action="{{ action }}" class="recommendation-form">
-                        {{ _self.decision_fields(project, recommendation) }}
-                        <label for="deferred-until">Odložit do</label>
-                        <input id="deferred-until" type="date" name="deferred_until" value="{{ recommendation.deferred_until }}" required>
-                        <label for="defer-reason">Důvod (nepovinný)</label>
-                        <textarea id="defer-reason" name="reason" rows="2" maxlength="500"></textarea>
-                        <div class="recommendation-actions">
-                            <button type="submit" name="decision" value="defer">Odložit</button>
-                        </div>
-                    </form>
-                </details>
-            </section>
-        {% endif %}
-
-        {% set events = {
-            created: 'Vznik doporučení',
-            observed: 'Vyhodnocení podkladů',
-            cleared: 'Podmínka v novějších podkladech nesplněna',
-            returned: 'Nový výskyt',
-            resumed: 'Konec odložení',
-            revised: 'Oprava podkladů za stejné období',
-            accepted: 'Přijetí doporučení',
-            deferred: 'Odložení doporučení',
-            rejected: 'Odmítnutí doporučení',
-            done: 'Označení za dokončené',
-        } %}
-        <section class="ops-section" aria-labelledby="recommendation-history-title">
-            <h2 id="recommendation-history-title">Historie doporučení</h2>
-            <ol class="ops-records">
-                {% for event in history %}
-                    <li>
-                        <h3>{{ events[event.event_type] }}</h3>
-                        <p>{{ display_time.timestamp(event.recorded_at, project.timezone) }}</p>
-                        <dl class="ops-metadata">
-                            <div><dt>Číslo výskytu</dt><dd>{{ event.episode }}</dd></div>
-                            <div><dt>Stav doporučení</dt><dd>{{ format.status(event.status) }}</dd></div>
-                            <div><dt>Stav podle uložených podkladů</dt><dd>{{ format.condition(event.condition) }}</dd></div>
-                            {% if event.actor is not null %}
-                                <div><dt>Správce</dt><dd>{{ event.actor }}</dd></div>
-                            {% endif %}
-                            {% if event.reason is not null %}
-                                <div><dt>Důvod</dt><dd>{{ event.reason }}</dd></div>
-                            {% endif %}
-                            {% if event.deferred_until is not null %}
-                                <div><dt>Odloženo do</dt><dd>{{ display_date.date(event.deferred_until) }}</dd></div>
-                            {% endif %}
-                            {% if event.evidence_source is not null and event.snapshot_id is not null %}
-                                <div><dt>Podklady události</dt><dd>{{ format.evidence(event.evidence_source, event.snapshot_id, project.slug) }}</dd></div>
-                            {% endif %}
-                        </dl>
-                    </li>
+{% if recommendation.status in ['new', 'accepted', 'deferred'] %}
+    {% set action = path('app_recommendation_decide', {slug: project.slug, id: recommendation.id}) %}
+    <section class="ops-section" aria-labelledby="recommendation-decision-title">
+        <h2 id="recommendation-decision-title">Rozhodnutí správce</h2>
+        <form method="post" action="{{ action }}" class="recommendation-form">
+            {{ _self.decision_fields(project, recommendation) }}
+            <label for="decision-reason">Důvod (nepovinný)</label>
+            <textarea id="decision-reason" name="reason" rows="2" maxlength="500"></textarea>
+            <div class="recommendation-actions">
+                {% if recommendation.status == 'accepted' %}
+                    <button type="submit" name="decision" value="done">Označit za dokončené</button>
                 {% else %}
-                    <li>Historie je prázdná.</li>
-                {% endfor %}
-            </ol>
-        </section>
-    </main>
-</div>
+                    <button type="submit" name="decision" value="accept">Přijmout</button>
+                {% endif %}
+                <button type="submit" name="decision" value="reject" class="secondary">Odmítnout</button>
+            </div>
+        </form>
+        <details class="recommendation-defer">
+            <summary>Odložit doporučení</summary>
+            <form method="post" action="{{ action }}" class="recommendation-form">
+                {{ _self.decision_fields(project, recommendation) }}
+                <label for="deferred-until">Odložit do</label>
+                <input id="deferred-until" type="date" name="deferred_until" value="{{ recommendation.deferred_until }}" required>
+                <label for="defer-reason">Důvod (nepovinný)</label>
+                <textarea id="defer-reason" name="reason" rows="2" maxlength="500"></textarea>
+                <div class="recommendation-actions">
+                    <button type="submit" name="decision" value="defer">Odložit</button>
+                </div>
+            </form>
+        </details>
+    </section>
+{% endif %}
+
+{% set events = {
+    created: 'Vznik doporučení',
+    observed: 'Vyhodnocení podkladů',
+    cleared: 'Podmínka v novějších podkladech nesplněna',
+    returned: 'Nový výskyt',
+    resumed: 'Konec odložení',
+    revised: 'Oprava podkladů za stejné období',
+    accepted: 'Přijetí doporučení',
+    deferred: 'Odložení doporučení',
+    rejected: 'Odmítnutí doporučení',
+    done: 'Označení za dokončené',
+} %}
+<section class="ops-section" aria-labelledby="recommendation-history-title">
+    <h2 id="recommendation-history-title">Historie doporučení</h2>
+    <ol class="ops-records">
+        {% for event in history %}
+            <li>
+                <h3>{{ events[event.event_type] }}</h3>
+                <p>{{ display_time.timestamp(event.recorded_at, project.timezone) }}</p>
+                <dl class="ops-metadata">
+                    <div><dt>Číslo výskytu</dt><dd>{{ event.episode }}</dd></div>
+                    <div><dt>Stav doporučení</dt><dd>{{ format.status(event.status) }}</dd></div>
+                    <div><dt>Stav podle uložených podkladů</dt><dd>{{ format.condition(event.condition) }}</dd></div>
+                    {% if event.actor is not null %}
+                        <div><dt>Správce</dt><dd>{{ event.actor }}</dd></div>
+                    {% endif %}
+                    {% if event.reason is not null %}
+                        <div><dt>Důvod</dt><dd>{{ event.reason }}</dd></div>
+                    {% endif %}
+                    {% if event.deferred_until is not null %}
+                        <div><dt>Odloženo do</dt><dd>{{ display_date.date(event.deferred_until) }}</dd></div>
+                    {% endif %}
+                    {% if event.evidence_source is not null and event.snapshot_id is not null %}
+                        <div><dt>Podklady události</dt><dd>{{ format.evidence(event.evidence_source, event.snapshot_id, project.slug) }}</dd></div>
+                    {% endif %}
+                </dl>
+            </li>
+        {% else %}
+            <li>Historie je prázdná.</li>
+        {% endfor %}
+    </ol>
+</section>
 {% endblock %}

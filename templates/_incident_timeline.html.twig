@@ -1,0 +1,33 @@
+{% import '_operations_time.html.twig' as times %}
+
+<p class="panel-note">Začátky incidentů od {{ times.timestamp(snapshot.window_start, project.timezone) }} do {{ times.timestamp(snapshot.window_end, project.timezone) }}</p>
+{% if snapshot.payload.incidents %}
+    {% set incidents = snapshot.payload.incidents|sort((a, b) => b.started_at <=> a.started_at)|slice(0, limit) %}
+    {% set start = snapshot.window_start|date('U') %}
+    {% set seconds = max(1, snapshot.window_end|date('U') - start) %}
+    <div class="incident-axis" aria-hidden="true">
+        <svg viewBox="0 0 1000 50" preserveAspectRatio="none">
+            {% for x in [2, 251, 500, 749, 998] %}
+                <line x1="{{ x }}" y1="8" x2="{{ x }}" y2="42"/>
+            {% endfor %}
+            <line x1="2" y1="25" x2="998" y2="25"/>
+            {% for incident in incidents %}
+                {% set x = (2 + 996 * ((incident.started_at|date('U') - start) / seconds))|round(2) %}
+                <line class="incident-mark" x1="{{ x }}" y1="13" x2="{{ x }}" y2="37"/>
+            {% endfor %}
+        </svg>
+    </div>
+    <ol class="timeline">
+        {% for incident in incidents %}
+            <li>
+                <a href="{{ path('app_operations_evidence', {slug: project.slug, id: snapshot.id, _fragment: 'incident-' ~ incident.id}) }}">Incident {{ incident.id }}</a>
+                · <strong>{{ incident.resolved_at ? 'Vyřešený' : 'Bez doloženého času vyřešení' }}</strong>
+                <p>Začátek {{ times.timestamp(incident.started_at, project.timezone) }}
+                    {% if incident.resolved_at %} · Vyřešení {{ times.timestamp(incident.resolved_at, project.timezone) }}{% endif %}
+                </p>
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    <p class="data-gap">Žádný potvrzený incident nezačal v uloženém období.</p>
+{% endif %}

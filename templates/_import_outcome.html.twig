@@ -1,0 +1,9 @@
+{%- set labels = {
+    success: 'Úplný import',
+    limited: 'Import s omezením',
+    configuration: 'Chyba nastavení nebo přístupu',
+    incomplete: 'Neúplný import',
+    unavailable: 'Zdroj je dočasně nedostupný',
+    rate_limited: 'Limit požadavků',
+} -%}
+{{- labels[outcome] ?? 'Neznámý výsledek importu' -}}

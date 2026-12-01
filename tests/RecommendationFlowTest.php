@@ -294,6 +294,15 @@ final class RecommendationFlowTest extends WebTestCase
         self::assertSame('done', $row['status']);
         self::assertSame('active', $row['condition']);
         self::assertSame(['done', 'accepted', 'created'], array_column($this->store->history($north, $id), 'event_type'));
+
+        $this->browser->request('GET', '/projects/'.$north->slug.'/history');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[aria-labelledby="decision-history-title"]', 'Dokončeno');
+        self::assertSelectorExists('[aria-labelledby="decision-history-title"] a[href="'.$path.'#recommendation-history-title"]');
+        $this->browser->request('GET', '/projects/'.$south->slug.'/history');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[aria-labelledby="decision-history-title"]', 'Zatím žádné rozhodnutí.');
+        self::assertSelectorNotExists('[aria-labelledby="decision-history-title"] a');
     }
 
     private function project(string $name): Project

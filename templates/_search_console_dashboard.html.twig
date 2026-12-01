@@ -15,60 +15,52 @@
     {% if not searchConsole.configured %}
         <p>Search Console pro tento projekt nemá konfiguraci.</p>
     {% endif %}
-    <dl class="ops-metadata">
-        <div>
-            <dt>Poslední úplné stažení pro toto nastavení</dt>
-            <dd>{{ display_time.timestamp(searchConsole.last_success_at, project.timezone) }}</dd>
-        </div>
-        <div>
-            <dt>Poslední pokus o import</dt>
-            {% if attempt is not null %}
-                <dd>
-                    <strong{% if attempt.outcome != 'success' %} class="ops-warning"{% endif %}>{{ outcomes[attempt.outcome] ?? 'Neznámý výsledek importu' }}</strong><br>
-                    {{ display_time.timestamp(attempt.finished_at, project.timezone) }}
-                    <br>{{ attempt.scheduled_day ? 'Denní import' : 'Zpětný import' }}, požadovaný konec {{ format.date(attempt.requested_end) }} (pacifické pásmo)
-                </dd>
-            {% else %}
-                <dd>Zatím žádný pokus.</dd>
-            {% endif %}
-        </div>
-        {% if attempt and attempt.retry_at %}
-            <div>
-                <dt>Další pokus nejdříve</dt>
-                <dd>{{ display_time.timestamp(attempt.retry_at, project.timezone) }}</dd>
-            </div>
-        {% endif %}
-    </dl>
-
     {% if snapshot %}
-        {% if snapshot.outcome == 'success' and attempt and attempt.outcome != 'success' and attempt.requested_end >= snapshot.current_end %}
-            <p class="ops-warning"><strong>Poslední pokus je neúplný nebo selhal.</strong> Přehled používá dříve uložené úplné podklady.</p>
+        {% if seoBlocked %}
+            <p class="ops-warning"><strong>Poslední pokus je neúplný nebo selhal.</strong> Srovnání čeká na úplný import.</p>
+        {% elseif canCompare %}
+            {% if searchConsole.stale %}
+                <p class="ops-warning">Starší podklady. Měřené období končí před více než pěti dny v pásmu zdroje.</p>
+            {% endif %}
+            {{ include('_seo_comparison.html.twig', {snapshot: snapshot}, with_context: false) }}
+            <details>
+                <summary>Hodnoty, pokrytí a změny stránek a dotazů</summary>
+                {{ include('_search_console_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
+                {{ include('_search_console_changes.html.twig', {payload: snapshot.payload}, with_context: false) }}
+            </details>
+        {% else %}
+            <p class="ops-warning">Srovnání není dostupné. V podkladech jsou uvedeny doložené dny a rozsah importu.</p>
         {% endif %}
-        {% if searchConsole.stale|default(false) %}
-            <p class="ops-warning">Aktuální období končí před více než pěti dny v pásmu zdroje.</p>
-        {% endif %}
-        {{ include('_search_console_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
-        <p><a href="{{ path('app_search_console_evidence', {slug: project.slug, id: snapshot.id}) }}">Podklady Search Console č. {{ snapshot.id }}</a></p>
-        {{ include('_search_console_changes.html.twig', {payload: snapshot.payload}, with_context: false) }}
+        <p><a href="{{ path('app_search_console_evidence', {slug: project.slug, id: snapshot.id}) }}">Ověřit podklady Search Console č. {{ snapshot.id }} →</a></p>
     {% else %}
-        <p>Pro Search Console zatím nejsou uložené údaje.</p>
+        <p class="data-gap">Pro Search Console zatím nejsou uložené údaje.</p>
     {% endif %}
+    <details>
+        <summary>Stav importu Search Console</summary>
+        <dl class="ops-metadata">
+            <div>
+                <dt>Poslední úplné stažení pro toto nastavení</dt>
+                <dd>{{ display_time.timestamp(searchConsole.last_success_at, project.timezone) }}</dd>
+            </div>
+            <div>
+                <dt>Poslední pokus o import</dt>
+                {% if attempt is not null %}
+                    <dd>
+                        <strong{% if attempt.outcome != 'success' %} class="ops-warning"{% endif %}>{{ outcomes[attempt.outcome] ?? 'Neznámý výsledek importu' }}</strong><br>
+                        {{ display_time.timestamp(attempt.finished_at, project.timezone) }}
+                        <br>{{ attempt.scheduled_day ? 'Denní import' : 'Zpětný import' }}, požadovaný konec {{ format.date(attempt.requested_end) }} (pacifické pásmo)
+                    </dd>
+                {% else %}
+                    <dd>Zatím žádný pokus.</dd>
+                {% endif %}
+            </div>
+            {% if attempt and attempt.retry_at %}
+                <div>
+                    <dt>Další pokus nejdříve</dt>
+                    <dd>{{ display_time.timestamp(attempt.retry_at, project.timezone) }}</dd>
+                </div>
+            {% endif %}
+        </dl>
 
-    {% if searchConsole.history %}
-        <details>
-            <summary>Historie importovaných podkladů</summary>
-            <ul class="ops-records">
-                {% for record in searchConsole.history %}
-                    <li>
-                        <a href="{{ path('app_search_console_evidence', {slug: project.slug, id: record.id}) }}">Podklady Search Console č. {{ record.id }}</a>
-                        <p>
-                            {{ outcomes[record.outcome] ?? 'Neznámý výsledek importu' }}.
-                            Konec období {{ format.date(record.current_end) }}.
-                            Uloženo {{ display_time.timestamp(record.imported_at, project.timezone) }}.
-                        </p>
-                    </li>
-                {% endfor %}
-            </ul>
-        </details>
-    {% endif %}
+    </details>
 </section>

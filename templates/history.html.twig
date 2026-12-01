@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+{% import '_operations_time.html.twig' as times %}
+{% import '_search_console_format.html.twig' as dates %}
+{% import '_recommendation_format.html.twig' as recommendations %}
+
+{% block title %}Historie · {{ project.name }} | Project Intelligence{% endblock %}
+
+{% block content %}
+    <header class="page-heading"><h1>Historie</h1></header>
+    {{ include('_recent_events.html.twig', {project: project, operations: operations, searchConsole: searchConsole, ga4: ga4}, with_context: false) }}
+    <div class="panel-pair">
+        <section class="ops-section" aria-labelledby="search-history-title">
+            <h2 id="search-history-title">Podklady Search Console</h2>
+            <ol class="timeline">
+                {% for record in searchConsole.history %}
+                    <li>
+                        <a href="{{ path('app_search_console_evidence', {slug: project.slug, id: record.id}) }}">Podklady Search Console č. {{ record.id }}</a>
+                        <p>{{ include('_import_outcome.html.twig', {outcome: record.outcome}, with_context: false) }} · Konec období {{ dates.date(record.current_end) }} (America/Los_Angeles)</p>
+                        <p>Uloženo {{ times.timestamp(record.imported_at, project.timezone) }}</p>
+                    </li>
+                {% else %}
+                    <li>Zatím žádné uložené podklady.</li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="ops-section" aria-labelledby="summary-history-title">
+            <h2 id="summary-history-title">Denní přehledy projektu</h2>
+            <ol class="timeline">
+                {% for brief in briefHistory %}
+                    <li>
+                        <strong>{{ dates.date(brief.local_date) }} · {{ brief.status == 'ai' ? 'AI interpretace' : 'Pravidlový přehled' }}</strong>
+                        <p>Dokončeno {{ times.timestamp(brief.finished_at, brief.project_timezone) }}</p>
+                        {% if brief.ops_snapshot_id %}
+                            <a href="{{ path('app_operations_evidence', {slug: project.slug, id: brief.ops_snapshot_id}) }}">Better Stack č. {{ brief.ops_snapshot_id }}</a>
+                        {% endif %}
+                        {% if brief.search_snapshot_id %}
+                            <a href="{{ path('app_search_console_evidence', {slug: project.slug, id: brief.search_snapshot_id}) }}">Search Console č. {{ brief.search_snapshot_id }}</a>
+                        {% endif %}
+                        {% if brief.ga4_snapshot_id %}
+                            <a href="{{ path('app_ga4_evidence', {slug: project.slug, id: brief.ga4_snapshot_id}) }}">GA4 č. {{ brief.ga4_snapshot_id }}</a>
+                        {% endif %}
+                    </li>
+                {% else %}
+                    <li>Zatím žádné dokončené přehledy.</li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <div class="panel-stack">
+            {% if operations.snapshot and operations.snapshot.payload.incidents %}
+                <section class="ops-section" aria-labelledby="incident-history-title">
+                    <h2 id="incident-history-title">Incidenty z posledního úplného snímku</h2>
+                    {{ include('_incident_timeline.html.twig', {project: project, snapshot: operations.snapshot, limit: 3}, with_context: false) }}
+                    <a href="{{ path('app_operations_evidence', {slug: project.slug, id: operations.snapshot.id}) }}">Podklady Better Stack č. {{ operations.snapshot.id }}</a>
+                </section>
+            {% endif %}
+            {{ include('_operations_history.html.twig', {project: project, operations: operations}, with_context: false) }}
+        </div>
+
+        <section class="ops-section" aria-labelledby="decision-history-title">
+            <h2 id="decision-history-title">Rozhodnutí o doporučeních</h2>
+            <ol class="timeline">
+                {% for decision in decisionHistory %}
+                    <li>
+                        <a href="{{ path('app_recommendation_detail', {slug: project.slug, id: decision.recommendation_id, _fragment: 'recommendation-history-title'}) }}">{{ decision.title }}</a>
+                        <p>{{ recommendations.status(decision.status) }} · {{ times.timestamp(decision.recorded_at, project.timezone) }}</p>
+                    </li>
+                {% else %}
+                    <li>Zatím žádné rozhodnutí.</li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+{% endblock %}

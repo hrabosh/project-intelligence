@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Ga4\Ga4Store;
+use App\Operations\OperationsStore;
+use App\ProductMetrics\ProductMetricsRead;
 use App\Project\Project;
 use App\Project\ProjectRepository;
+use App\SearchConsole\SearchConsoleStore;
 use App\Source\SourceProvider;
 use App\Source\SourceSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,22 +24,48 @@ final class SourceSettingsController extends AbstractController
     public function __construct(
         private readonly ProjectRepository $projects,
         private readonly SourceSettings $settings,
+        private readonly OperationsStore $operations,
+        private readonly SearchConsoleStore $searchConsole,
+        private readonly Ga4Store $ga4,
+        private readonly ProductMetricsRead $productMetrics,
     ) {
     }
 
     #[Route('/projects/{slug}/sources', name: 'app_source_settings', requirements: ['slug' => Project::SLUG_PATTERN], methods: ['GET'])]
     public function show(string $slug): Response
     {
-        $project = $this->project($slug);
+        $project = $this->editableProject($slug);
 
-        return $this->render('source_settings.html.twig', [
-            'project' => $project,
-            'navigation' => $this->projects->listForNavigation(),
+        return $this->render('source_settings.html.twig', $this->status($project) + [
             'sources' => $this->settings->view($project),
             'credential_storage_ready' => $this->settings->isEnabled(),
             'search_types' => SourceSettings::SEARCH_TYPES,
             'devices' => SourceSettings::DEVICES,
         ]);
+    }
+
+    #[Route('/projects/{slug}/source-status', name: 'app_project_source_status', requirements: ['slug' => Project::SLUG_PATTERN], methods: ['GET'])]
+    public function sourceStatus(string $slug): Response
+    {
+        $project = $this->projects->findBySlug($slug) ?? throw $this->createNotFoundException();
+        if (!$project->isDemo) {
+            return $this->redirectToRoute('app_source_settings', ['slug' => $project->slug]);
+        }
+
+        return $this->render('source_settings.html.twig', $this->status($project) + ['sources' => []]);
+    }
+
+    /** @return array<string, mixed> */
+    private function status(Project $project): array
+    {
+        return [
+            'project' => $project,
+            'navigation' => $this->projects->listForNavigation(),
+            'operations' => $this->operations->dashboard($project),
+            'searchConsole' => $this->searchConsole->dashboard($project),
+            'ga4' => $this->ga4->dashboard($project),
+            'productMetrics' => $this->productMetrics->dashboard($project),
+        ];
     }
 
     #[Route('/projects/{slug}/sources/{source}', name: 'app_source_save', requirements: [
@@ -44,7 +74,7 @@ final class SourceSettingsController extends AbstractController
     ], methods: ['POST'])]
     public function save(string $slug, string $source, Request $request): Response
     {
-        $project = $this->project($slug);
+        $project = $this->editableProject($slug);
         if (!$this->isCsrfTokenValid('source-'.$project->id.'-'.$source, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
@@ -60,7 +90,7 @@ final class SourceSettingsController extends AbstractController
         return $this->redirectToRoute('app_source_settings', ['slug' => $project->slug, '_fragment' => $source], Response::HTTP_SEE_OTHER);
     }
 
-    private function project(string $slug): Project
+    private function editableProject(string $slug): Project
     {
         $project = $this->projects->findBySlug($slug);
         if ($project === null || $project->isDemo) {

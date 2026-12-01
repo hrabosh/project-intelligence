@@ -3,73 +3,68 @@
 
 {% block title %}Podklady Search Console č. {{ snapshot.id }} | {{ project.name }} | Project Intelligence{% endblock %}
 
-{% block body %}
-<div class="shell workspace">
-    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: null}, with_context: false) }}
-    <main class="search-console">
-        <h1>Podklady Search Console č. {{ snapshot.id }}</h1>
-        <p><a href="{{ path('app_project', {slug: project.slug}) }}#search-console">Přehled projektu {{ project.name }}</a></p>
-        {% if project.isDemo %}
-            <p class="demo-label">Demo</p>
-        {% endif %}
-        <section class="ops-section" aria-labelledby="search-console-evidence-title">
-            <h2 id="search-console-evidence-title">{{ snapshot.outcome == 'success' ? 'Úplný import' : 'Neúplný import' }}</h2>
-            {{ include('_search_console_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
-            {{ include('_search_console_changes.html.twig', {payload: snapshot.payload}, with_context: false) }}
-        </section>
+{% block content %}
+<h1>Podklady Search Console č. {{ snapshot.id }}</h1>
+<p><a href="{{ path('app_project', {slug: project.slug}) }}#search-console">Přehled projektu {{ project.name }}</a></p>
+{% if project.isDemo %}
+    <p class="demo-label">Demo</p>
+{% endif %}
+<section class="ops-section" aria-labelledby="search-console-evidence-title">
+    <h2 id="search-console-evidence-title">{{ snapshot.outcome == 'success' ? 'Úplný import' : 'Neúplný import' }}</h2>
+    {{ include('_search_console_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
+    {{ include('_search_console_changes.html.twig', {payload: snapshot.payload}, with_context: false) }}
+</section>
 
-        <section class="ops-section" aria-labelledby="search-console-rows-title">
-            <h2 id="search-console-rows-title">Uložené dny a řádky výběru</h2>
-            {% for name, label in {current: 'Aktuální období', previous: 'Předchozí období'} %}
-                {% set period = attribute(snapshot.payload, name) %}
-                <h3>{{ label }}</h3>
-                <p>
-                    Doložené dokončené dny
-                    {% for day in period.coverage %}
-                        {{ format.date(day) }}{{ not loop.last ? ',' : '' }}
-                    {% else %}
-                        —
-                    {% endfor %}
-                </p>
-                {% for dimension, labels in {pages: {title: 'Stránky', item: 'Stránka'}, queries: {title: 'Dotazy', item: 'Dotaz'}} %}
-                    {% set rows = attribute(period, dimension) %}
-                    {% set heading_id = 'search-console-rows-' ~ name ~ '-' ~ dimension %}
-                    <details>
-                        <summary id="{{ heading_id }}">{{ labels.title }} ({{ rows|length }} vrácených řádků)</summary>
-                        {% if attribute(period, dimension ~ '_limited') %}
-                            <p>Výběr omezil místní limit nebo překryv stránek odpovědi.</p>
-                        {% endif %}
-                        {% if rows %}
-                            <div class="search-table" role="region" aria-labelledby="{{ heading_id }}" tabindex="0">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">{{ labels.item }}</th>
-                                            <th scope="col">Kliknutí</th>
-                                            <th scope="col">Imprese</th>
-                                            <th scope="col">CTR</th>
-                                            <th scope="col">Průměrná pozice</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for row in rows %}
-                                            <tr>
-                                                <th scope="row">{{ row.key }}</th>
-                                                {% for metric in ['clicks', 'impressions', 'ctr', 'position'] %}
-                                                    <td>{{ format.metric(row, metric) }}</td>
-                                                {% endfor %}
-                                            </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        {% else %}
-                            <p>V uloženém výběru nejsou žádné řádky.</p>
-                        {% endif %}
-                    </details>
-                {% endfor %}
+<section class="ops-section" aria-labelledby="search-console-rows-title">
+    <h2 id="search-console-rows-title">Uložené dny a řádky výběru</h2>
+    {% for name, label in {current: 'Aktuální období', previous: 'Předchozí období'} %}
+        {% set period = attribute(snapshot.payload, name) %}
+        <h3>{{ label }}</h3>
+        <p>
+            Doložené dokončené dny
+            {% for day in period.coverage %}
+                {{ format.date(day) }}{{ not loop.last ? ',' : '' }}
+            {% else %}
+                —
             {% endfor %}
-        </section>
-    </main>
-</div>
+        </p>
+        {% for dimension, labels in {pages: {title: 'Stránky', item: 'Stránka'}, queries: {title: 'Dotazy', item: 'Dotaz'}} %}
+            {% set rows = attribute(period, dimension) %}
+            {% set heading_id = 'search-console-rows-' ~ name ~ '-' ~ dimension %}
+            <details>
+                <summary id="{{ heading_id }}">{{ labels.title }} ({{ rows|length }} vrácených řádků)</summary>
+                {% if attribute(period, dimension ~ '_limited') %}
+                    <p>Výběr omezil místní limit nebo překryv stránek odpovědi.</p>
+                {% endif %}
+                {% if rows %}
+                    <div class="search-table" role="region" aria-labelledby="{{ heading_id }}" tabindex="0">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ labels.item }}</th>
+                                    <th scope="col">Kliknutí</th>
+                                    <th scope="col">Imprese</th>
+                                    <th scope="col">CTR</th>
+                                    <th scope="col">Průměrná pozice</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in rows %}
+                                    <tr>
+                                        <th scope="row">{{ row.key }}</th>
+                                        {% for metric in ['clicks', 'impressions', 'ctr', 'position'] %}
+                                            <td>{{ format.metric(row, metric) }}</td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p>V uloženém výběru nejsou žádné řádky.</p>
+                {% endif %}
+            </details>
+        {% endfor %}
+    {% endfor %}
+</section>
 {% endblock %}

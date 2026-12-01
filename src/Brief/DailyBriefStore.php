@@ -237,6 +237,20 @@ final class DailyBriefStore
         return $row;
     }
 
+    /** @return list<array<string,mixed>> */
+    public function history(Project $project): array
+    {
+        return $this->db->fetchAllAssociative(
+            <<<'SQL'
+                SELECT local_date, project_timezone, status, finished_at, ops_snapshot_id, search_snapshot_id, ga4_snapshot_id
+                FROM daily_brief_run
+                WHERE project_id = ? AND status IN ('ai', 'fallback')
+                ORDER BY local_date DESC LIMIT 15
+                SQL,
+            [$project->id],
+        );
+    }
+
     private function reservationBlocker(BriefSettings $settings, string $day, \DateTimeImmutable $now): ?string
     {
         // The budget is application-wide across projects. An uncertain attempt retains its full reservation.

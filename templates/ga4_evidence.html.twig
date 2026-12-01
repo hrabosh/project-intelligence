@@ -3,14 +3,9 @@
 
 {% block title %}Podklady GA4 č. {{ snapshot.id }} | {{ project.name }} | Project Intelligence{% endblock %}
 
-{% block body %}
-<div class="shell workspace">
-    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: project.slug}, with_context: false) }}
-    <main>
-        <p><a href="{{ path('app_project', {slug: project.slug}) }}">Projekt {{ project.name }}</a></p>
-        <h1>Podklady GA4 č. {{ snapshot.id }}</h1>
-        <p>Uloženo {{ display_time.timestamp(snapshot.imported_at, project.timezone) }}.</p>
-        {{ include('_ga4_snapshot.html.twig', {snapshot: snapshot}, with_context: false) }}
-    </main>
-</div>
+{% block content %}
+<p><a href="{{ path('app_project', {slug: project.slug}) }}">Projekt {{ project.name }}</a></p>
+<h1>Podklady GA4 č. {{ snapshot.id }}</h1>
+<p>Uloženo {{ display_time.timestamp(snapshot.imported_at, project.timezone) }}.</p>
+{{ include('_ga4_snapshot.html.twig', {snapshot: snapshot}, with_context: false) }}
 {% endblock %}

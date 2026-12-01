@@ -29,6 +29,11 @@ final class ProjectAccessTest extends WebTestCase
 
         $client->request('GET', '/projects/unknown');
         self::assertResponseRedirects('/login');
+
+        foreach (['investigation', 'history', 'source-status'] as $section) {
+            $client->request('GET', '/projects/'.self::NORTH_SLUG.'/'.$section);
+            self::assertResponseRedirects('/login');
+        }
     }
 
     public function testHealthReturnsOnlyLiveness(): void
@@ -88,6 +93,17 @@ final class ProjectAccessTest extends WebTestCase
             $client->request('GET', '/projects/'.self::NORTH_SLUG);
             $this->assertProject('Ukázkový Sever', 'Europe/Prague', self::NORTH_ID, self::SOUTH_ID);
 
+
+            foreach (['investigation', 'history', 'source-status'] as $section) {
+                $client->request('GET', '/projects/'.self::NORTH_SLUG.'/'.$section);
+                self::assertResponseIsSuccessful();
+                $client->clickLink('Ukázkový Jih');
+                self::assertSame('/projects/'.self::SOUTH_SLUG.'/'.$section, $client->getRequest()->getPathInfo());
+                self::assertResponseIsSuccessful();
+                $client->request('GET', '/projects/unknown/'.$section);
+                self::assertResponseStatusCodeSame(404);
+            }
+
             $client->request('GET', '/projects/unknown');
             self::assertResponseStatusCodeSame(404);
 
@@ -123,8 +139,8 @@ final class ProjectAccessTest extends WebTestCase
     private function assertProject(string $name, string $timezone, string $id, string $otherId): void
     {
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('main h1', $name);
-        self::assertSelectorTextSame('main .demo-label', 'Demo');
+        self::assertSelectorTextSame('main #project-name', $name);
+        self::assertSelectorTextSame('.topbar .demo-label', 'Demo · syntetická data');
         self::assertSelectorTextSame('main #project-timezone', $timezone);
         self::assertSelectorTextSame('main #project-id', $id);
         self::assertSelectorTextNotContains('main', $otherId);

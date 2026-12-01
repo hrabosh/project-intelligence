@@ -266,14 +266,40 @@ final class OperationsStore
         }
         unset($brief);
 
+        $freshSince = $now->modify('-15 minutes');
+        $stale = $snapshot !== null && new \DateTimeImmutable($snapshot['window_end']) < $freshSince;
+        $availability = $snapshot !== null && !$stale && ($attempt['outcome'] ?? null) === 'success'
+            ? self::monitorAvailability($snapshot, $freshSince)
+            : null;
+
         return [
             'configured' => $configuration !== false,
             'attempt' => $attempt === false ? null : $attempt,
+            'monitor_availability' => $availability,
             'snapshot' => $snapshot,
             'last_success_at' => $lastSuccess,
             'briefs' => $briefs,
-            'stale' => $snapshot !== null && new \DateTimeImmutable($snapshot['window_end']) < $now->modify('-15 minutes'),
+            'stale' => $stale,
         ];
+    }
+
+    /**
+     * @param array<string,mixed> $snapshot
+     * @return array{up:int,total:int}|null
+     */
+    private static function monitorAvailability(array $snapshot, \DateTimeImmutable $freshSince): ?array
+    {
+        $importedAt = new \DateTimeImmutable($snapshot['imported_at']);
+        $monitors = $snapshot['payload']['monitors'];
+        $up = 0;
+        foreach ($monitors as $monitor) {
+            if (MonitorCheck::verifiedAt($monitor['status'], $monitor['checked_at'] ?? null, $freshSince, $importedAt) === null) {
+                return null;
+            }
+            $up += (int) ($monitor['status'] === 'up');
+        }
+
+        return $monitors === [] ? null : ['up' => $up, 'total' => count($monitors)];
     }
 
     /**

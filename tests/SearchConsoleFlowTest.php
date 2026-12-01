@@ -132,12 +132,20 @@ final class SearchConsoleFlowTest extends WebTestCase
         self::assertNull($partial['payload']['comparison']);
         self::assertSame(0, $partial['payload']['previous']['total']['clicks']);
 
+        $this->clock->modify('+2 seconds');
+        self::assertTrue($this->store->enqueue($project->id, '2026-11-20', null, $bus));
+        $this->handler($this->fixtureClient(self::NORTH, 'web', '2026-11-20', '2026-11-20', 99))($this->jobs[2]);
+        $afterBackfill = $this->store->dashboard($project);
+        self::assertSame('success', $afterBackfill['attempt']['outcome']);
+        self::assertSame('incomplete', $afterBackfill['comparison_attempt']['outcome']);
+        self::assertSame($original['id'], $afterBackfill['snapshot']['id']);
+
         $this->browser->request('GET', '/projects/'.$project->slug);
         $this->browser->followRedirect();
         $this->browser->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => 'local-test-password']);
         $this->browser->followRedirect();
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#search-console', 'Poslední pokus je neúplný');
+        self::assertSelectorTextContains('#search-console', 'je neúplný nebo selhal');
         self::assertSelectorNotExists('.seo-comparison');
         self::assertSelectorTextSame('#gsc-clicks', '—');
         self::assertSelectorExists('#search-console a[href="/projects/'.$project->slug.'/search-console/evidence/'.$original['id'].'"]');

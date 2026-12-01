@@ -205,7 +205,8 @@ final class SourceSettingsFlowTest extends WebTestCase
         ]);
         self::assertResponseRedirects($path.'#search-console', 303);
         $this->browser->followRedirect();
-        self::assertSelectorTextContains('[role="alert"]', 'všechna tři pole OAuth');
+        self::assertSelectorExists('#search-console details[open]');
+        self::assertSelectorTextContains('#search-console [role="alert"]', 'všechna tři pole OAuth');
         self::assertStringNotContainsString('incomplete-fixture-secret', (string) $this->browser->getResponse()->getContent());
         self::assertSame('SEARCH_CONSOLE_LEGACY', $search->connection($project->id)['credential_env']);
         self::assertSame('sc-domain:example.org', $search->connection($project->id)['property']);

@@ -1,5 +1,5 @@
 {%- set labels = {
-    success: 'Úplný import',
+    success: source|default(null) == 'search-console' ? 'Úplné souhrnné metriky' : 'Úplný import',
     limited: 'Import s omezením',
     configuration: 'Chyba nastavení nebo přístupu',
     incomplete: 'Neúplný import',

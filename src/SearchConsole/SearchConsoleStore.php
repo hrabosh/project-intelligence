@@ -214,7 +214,7 @@ final class SearchConsoleStore
     {
         $configuration = $this->connection($project->id);
         if ($configuration === false) {
-            return ['configured' => false, 'attempt' => null, 'last_success_at' => null, 'snapshot' => null, 'history' => [], 'stale' => false];
+            return ['configured' => false, 'attempt' => null, 'comparison_attempt' => null, 'last_success_at' => null, 'snapshot' => null, 'history' => [], 'stale' => false];
         }
 
         $scope = [$project->id, $configuration['generation']];
@@ -229,6 +229,9 @@ final class SearchConsoleStore
                 SQL,
             $scope,
         );
+        $comparisonAttempt = $row === false
+            ? false
+            : $this->lastAttempt($project->id, $configuration['generation'], $row['current_end']);
         $lastSuccess = $this->db->fetchOne(
             <<<'SQL'
                 SELECT finished_at FROM search_console_run
@@ -248,6 +251,7 @@ final class SearchConsoleStore
         return [
             'configured' => true,
             'attempt' => $attempt === false ? null : $attempt,
+            'comparison_attempt' => $comparisonAttempt === false ? null : $comparisonAttempt,
             'last_success_at' => $lastSuccess === false ? null : $lastSuccess,
             'snapshot' => $row === false ? null : $this->decode($row),
             'history' => $history,
@@ -268,16 +272,22 @@ final class SearchConsoleStore
     }
 
     /** @return array{outcome:string,finished_at:string,retry_at:?string,requested_end:string,scheduled_day:?string}|false */
-    private function lastAttempt(string $projectId, string $generation): array|false
+    private function lastAttempt(string $projectId, string $generation, ?string $comparisonEnd = null): array|false
     {
-        return $this->db->fetchAssociative(
-            <<<'SQL'
-                SELECT outcome, finished_at, retry_at, requested_end, scheduled_day FROM search_console_run
-                WHERE project_id = ? AND generation = ? AND outcome NOT IN ('queued', 'superseded')
-                ORDER BY finished_at DESC, id DESC LIMIT 1
-                SQL,
-            [$projectId, $generation],
-        );
+        $sql = <<<'SQL'
+            SELECT outcome, finished_at, retry_at, requested_end, scheduled_day FROM search_console_run
+            WHERE project_id = ? AND generation = ? AND outcome NOT IN ('queued', 'superseded')
+            SQL;
+        $scope = [$projectId, $generation];
+        $order = 'finished_at DESC, id DESC';
+        if ($comparisonEnd !== null) {
+            // A successful older backfill does not supersede a gap in a newer period.
+            $sql .= ' AND requested_end >= ?';
+            $scope[] = $comparisonEnd;
+            $order = 'requested_end DESC, '.$order;
+        }
+
+        return $this->db->fetchAssociative($sql.' ORDER BY '.$order.' LIMIT 1', $scope);
     }
 
     /** @return array{project_id:string,id:int,outcome:string} */

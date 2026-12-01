@@ -15,7 +15,7 @@
                 {% for record in searchConsole.history %}
                     <li>
                         <a href="{{ path('app_search_console_evidence', {slug: project.slug, id: record.id}) }}">Podklady Search Console č. {{ record.id }}</a>
-                        <p>{{ include('_import_outcome.html.twig', {outcome: record.outcome}, with_context: false) }} · Konec období {{ dates.date(record.current_end) }} (America/Los_Angeles)</p>
+                        <p>{{ include('_import_outcome.html.twig', {outcome: record.outcome, source: 'search-console'}, with_context: false) }} · Konec období {{ dates.date(record.current_end) }} (America/Los_Angeles)</p>
                         <p>Uloženo {{ times.timestamp(record.imported_at, project.timezone) }}</p>
                     </li>
                 {% else %}

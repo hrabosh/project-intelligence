@@ -63,6 +63,21 @@ final class RecommendationStore
         );
     }
 
+    /** @return list<array<string,mixed>> */
+    public function recentDecisions(Project $project): array
+    {
+        return $this->db->fetchAllAssociative(
+            <<<'SQL'
+                SELECT e.recommendation_id, e.status, e.recorded_at, r.title
+                FROM recommendation_event e
+                JOIN recommendation r ON r.project_id = e.project_id AND r.id = e.recommendation_id
+                WHERE e.project_id = ? AND e.event_type IN ('accepted', 'deferred', 'rejected', 'done')
+                ORDER BY e.recorded_at DESC, e.id DESC LIMIT 15
+                SQL,
+            [$project->id],
+        );
+    }
+
     /** @return 'updated'|'missing'|'stale'|'invalid'|'unchanged' */
     public function decide(
         Project $project,

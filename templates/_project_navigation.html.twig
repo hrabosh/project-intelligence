@@ -1,11 +1,20 @@
-{% if navigation %}
+<details class="project-switcher">
+    <summary><span class="muted">Projekt</span> <strong>{{ project.name }}</strong></summary>
     <nav aria-label="Projekty">
         <ul>
             {% for item in navigation %}
-                <li>
-                    <a href="{{ path('app_project', {slug: item.slug}) }}"{% if item.slug == current_slug %} aria-current="page"{% endif %}>{{ item.name }}</a>
-                </li>
+                {% set route = section == 'sources'
+                    ? (item.is_demo ? 'app_project_source_status' : 'app_source_settings')
+                    : sections[section].route %}
+                <li><a href="{{ path(route, {slug: item.slug}) }}"{% if item.slug == project.slug %} aria-current="true"{% endif %}>{{ item.name }}</a></li>
             {% endfor %}
         </ul>
     </nav>
-{% endif %}
+</details>
+<nav class="project-nav" aria-label="Pracovní prostor">
+    <ul>
+        {% for key, item in sections %}
+            <li><a href="{{ path(item.route, {slug: project.slug}) }}"{% if key == section %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>

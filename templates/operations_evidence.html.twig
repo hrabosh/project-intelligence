@@ -3,29 +3,35 @@
 
 {% block title %}Podklady č. {{ snapshot.id }} | {{ project.name }} | Project Intelligence{% endblock %}
 
-{% block body %}
-<div class="shell workspace">
-    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: null}, with_context: false) }}
-    <main>
-        <h1>Podklady Better Stack č. {{ snapshot.id }}</h1>
-        <p><a href="{{ path('app_project', {slug: project.slug}) }}">Přehled projektu {{ project.name }}</a></p>
-        {% if project.isDemo %}
-            <p class="demo-label">Demo</p>
-        {% endif %}
-        <dl class="ops-metadata">
-            <div>
-                <dt>Uložení podkladů</dt>
-                <dd>{{ ops_time.timestamp(snapshot.imported_at, project.timezone) }}</dd>
-            </div>
-            <div>
-                <dt>Časové pásmo zobrazení</dt>
-                <dd>{{ project.timezone }}</dd>
-            </div>
-        </dl>
-        <section class="ops-section" aria-labelledby="evidence-title">
-            <h2 id="evidence-title">Úplný import</h2>
-            {{ include('_operations_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
-        </section>
-    </main>
+{% block content %}
+<header class="page-heading">
+    <p><a href="{{ path('app_project_investigation', {slug: project.slug}) }}">← Investigace</a></p>
+    <h1>Podklady Better Stack č. {{ snapshot.id }}</h1>
+</header>
+{% if project.isDemo %}
+    <p class="demo-label">Demo</p>
+{% endif %}
+<dl class="ops-metadata">
+    <div>
+        <dt>Uložení podkladů</dt>
+        <dd>{{ ops_time.timestamp(snapshot.imported_at, project.timezone) }}</dd>
+    </div>
+    <div>
+        <dt>Časové pásmo zobrazení</dt>
+        <dd>{{ project.timezone }}</dd>
+    </div>
+</dl>
+<div class="overview-grid">
+<section class="ops-section" aria-labelledby="evidence-title">
+    <h2 id="evidence-title">Úplný import</h2>
+    {{ include('_operations_snapshot.html.twig', {project: project, snapshot: snapshot}, with_context: false) }}
+</section>
+<aside class="panel-stack" aria-label="Kontext podkladů">
+    {{ include('_telemetry_gaps.html.twig', with_context: false) }}
+    <section class="ops-section" aria-labelledby="evidence-traces-title">
+        <h2 id="evidence-traces-title">Trace a aplikační logy</h2>
+        <p class="data-gap">Pro tento snímek nejsou uložené trace ani aplikační logy.</p>
+    </section>
+</aside>
 </div>
 {% endblock %}

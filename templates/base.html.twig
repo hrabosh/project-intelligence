@@ -4,18 +4,58 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Project Intelligence{% endblock %}</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('app.css') }}">
 </head>
 <body>
-<header class="shell topbar">
-    <a class="brand" href="{{ path('app_home') }}">Project Intelligence</a>
+<a class="skip-link" href="#main-content">Přeskočit na obsah</a>
+{% set brand %}
+    <a class="brand" href="{{ path('app_home') }}">
+        <span aria-hidden="true">PI</span> Project Intelligence
+    </a>
+{% endset %}
+{% set logout %}
     {% if app.user %}
         <form method="post" action="{{ path('app_logout') }}">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
             <button class="secondary" type="submit">Odhlásit se</button>
         </form>
     {% endif %}
-</header>
-{% block body %}{% endblock %}
+{% endset %}
+{% if project|default(null) %}
+    {% set routes = {
+        app_project_investigation: 'investigation', app_operations_evidence: 'investigation',
+        app_source_settings: 'sources', app_project_source_status: 'sources',
+        app_project_history: 'history',
+    } %}
+    {% set section = routes[app.current_route] ?? 'overview' %}
+    {% set sections = {
+        overview: {label: 'Přehled', route: 'app_project'},
+        investigation: {label: 'Investigace', route: 'app_project_investigation'},
+        sources: {label: 'Zdroje', route: project.isDemo ? 'app_project_source_status' : 'app_source_settings'},
+        history: {label: 'Historie', route: 'app_project_history'},
+    } %}
+    <div class="workspace">
+        <aside class="sidebar">
+            {{ brand }}
+            {{ include('_project_navigation.html.twig', {navigation: navigation, project: project, section: section, sections: sections}, with_context: false) }}
+        </aside>
+        <div class="workspace-content">
+            <header class="topbar">
+                <p class="breadcrumb">{{ project.name }} <span aria-hidden="true">/</span> {{ sections[section].label }}</p>
+                <div class="topbar-actions">
+                    {% if project.isDemo %}<span class="demo-label">Demo · syntetická data</span>{% endif %}
+                    {{ logout }}
+                </div>
+            </header>
+            <main id="main-content" class="page" tabindex="-1">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+{% else %}
+    <header class="shell topbar">{{ brand }}{{ logout }}</header>
+    {% block body %}{% endblock %}
+{% endif %}
 </body>
 </html>

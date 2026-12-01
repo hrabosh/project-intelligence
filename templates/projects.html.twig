@@ -1,35 +1,97 @@
 {% extends 'base.html.twig' %}
+{% import '_operations_time.html.twig' as times %}
+{% import '_search_console_format.html.twig' as seo %}
 
 {% block title %}{{ project ? project.name : 'Projekty' }} | Project Intelligence{% endblock %}
 
+{% block content %}
+    {% set opsSnapshot = operations.snapshot %}
+    {% set currentMonitors = opsSnapshot and not operations.stale and operations.attempt.outcome|default(null) == 'success' %}
+    {% set monitors = currentMonitors ? opsSnapshot.payload.monitors : [] %}
+    {% set seoSnapshot = searchConsole.snapshot %}
+    {% set seoAttempt = searchConsole.attempt %}
+    {% set seoBlocked = seoSnapshot and seoAttempt and seoAttempt.outcome != 'success' and seoAttempt.requested_end >= seoSnapshot.current_end %}
+    {% set canCompare = seoSnapshot and seoSnapshot.outcome == 'success' and seoSnapshot.payload.comparison is not null and not seoBlocked %}
+
+    <header class="page-heading">
+        <h1>Provozní přehled</h1>
+        <p class="page-subtitle"><strong id="project-name">{{ project.name }}</strong> · <span id="project-timezone">{{ project.timezone }}</span> · <a href="{{ path(project.isDemo ? 'app_project_source_status' : 'app_source_settings', {slug: project.slug}) }}">Zdroje projektu</a></p>
+    </header>
+
+    <dl class="metric-strip">
+        <div>
+            <dt>Monitory ve stavu dostupný</dt>
+            <dd class="metric-value">{{ monitors ? (monitors|filter(m => m.status == 'up')|length ~ '/' ~ monitors|length) : '—' }}</dd>
+            <dd class="metric-note">{{ monitors ? times.timestamp(opsSnapshot.window_end, project.timezone) : 'Aktuální stav není ověřený' }}</dd>
+        </div>
+        <div>
+            <dt>Dostupnost API</dt>
+            <dd class="metric-value">—</dd>
+            <dd class="metric-note">Chybí souvislé pokrytí</dd>
+        </div>
+        <div>
+            <dt>Latence p95</dt>
+            <dd class="metric-value">—</dd>
+            <dd class="metric-note">Data nejsou dostupná</dd>
+        </div>
+        <div>
+            <dt>Kliknutí z Google</dt>
+            <dd class="metric-value" id="gsc-clicks">{{ canCompare ? seo.metric(seoSnapshot.payload.current.total, 'clicks') : '—' }}</dd>
+            <dd class="metric-note">
+                {% if canCompare %}
+                    {{ seo.date(seoSnapshot.current_start) }} – {{ seo.date(seoSnapshot.current_end) }} · {{ seoSnapshot.source_timezone }}
+                    {% if searchConsole.stale %}<span class="ops-warning">Starší období</span>{% endif %}
+                {% else %}
+                    Chybí úplné srovnání
+                {% endif %}
+            </dd>
+        </div>
+    </dl>
+
+    <div class="overview-grid">
+        <div class="panel-stack">
+            <section id="operations" class="ops-section" aria-labelledby="operations-title">
+                <header class="panel-heading">
+                    <div>
+                        <h2 id="operations-title">Provoz z Better Stack</h2>
+                        {% if currentMonitors %}
+                            <p class="panel-note">Stav snímku {{ times.timestamp(opsSnapshot.window_end, project.timezone) }}</p>
+                        {% elseif opsSnapshot %}
+                            <p class="ops-warning">Aktuální stav není ověřený. Poslední známý snímek je z {{ times.timestamp(opsSnapshot.window_end, project.timezone) }}.</p>
+                        {% else %}
+                            <p class="panel-note">Stav monitorů a incidentů zatím neznáme.</p>
+                        {% endif %}
+                    </div>
+                    <a href="{{ path('app_project_investigation', {slug: project.slug}) }}">Prozkoumat →</a>
+                </header>
+                {% if currentMonitors %}
+                    {{ include('_incident_timeline.html.twig', {project: project, snapshot: opsSnapshot, limit: 3}, with_context: false) }}
+                {% elseif opsSnapshot %}
+                    <p><a href="{{ path('app_operations_evidence', {slug: project.slug, id: opsSnapshot.id}) }}">Poslední úplné podklady č. {{ opsSnapshot.id }}</a></p>
+                {% endif %}
+                {% if operations.attempt and operations.attempt.outcome != 'success' %}
+                    <p class="ops-warning">Poslední pokus · {{ include('_import_outcome.html.twig', {outcome: operations.attempt.outcome}, with_context: false) }} · {{ times.timestamp(operations.attempt.finished_at, project.timezone) }}</p>
+                {% elseif not operations.configured %}
+                    <p class="muted">Better Stack pro tento projekt nemá konfiguraci.</p>
+                {% endif %}
+            </section>
+            {{ include('_telemetry_gaps.html.twig', with_context: false) }}
+        </div>
+        {{ include('_daily_brief.html.twig', {project: project, brief: dailyBrief}, with_context: false) }}
+    </div>
+
+    {{ include('_search_console_dashboard.html.twig', {project: project, searchConsole: searchConsole, canCompare: canCompare, seoBlocked: seoBlocked}, with_context: false) }}
+    {{ include('_recent_events.html.twig', {project: project, operations: operations, searchConsole: searchConsole, ga4: ga4}, with_context: false) }}
+    {{ include('_ga4_dashboard.html.twig', {project: project, ga4: ga4}, with_context: false) }}
+    {{ include('_product_metrics_dashboard.html.twig', {project: project, datasets: productMetrics}, with_context: false) }}
+    {{ include('_recommendations.html.twig', {project: project, recommendations: recommendations}, with_context: false) }}
+
+    <p class="project-meta">ID projektu <span id="project-id">{{ project.id }}</span></p>
+{% endblock %}
+
 {% block body %}
-<div class="shell workspace">
-    {{ include('_project_navigation.html.twig', {navigation: navigation, current_slug: project ? project.slug : null}, with_context: false) }}
-    <main>
-        {% if project %}
-            <h1>{{ project.name }}</h1>
-            {% if project.isDemo %}
-                <p class="demo-label">Demo</p>
-                <p>Ukázkový projekt se syntetickými údaji.</p>
-            {% else %}
-                <p><a href="{{ path('app_source_settings', {slug: project.slug}) }}">Nastavit zdroje projektu</a></p>
-            {% endif %}
-            <dl>
-                <dt>Časové pásmo zobrazení</dt>
-                <dd id="project-timezone">{{ project.timezone }}</dd>
-                <dt>Identifikátor projektu</dt>
-                <dd id="project-id">{{ project.id }}</dd>
-            </dl>
-            {{ include('_recommendations.html.twig', {project: project, recommendations: recommendations}, with_context: false) }}
-            {{ include('_daily_brief.html.twig', {project: project, brief: dailyBrief}, with_context: false) }}
-            {{ include('_operations_dashboard.html.twig', {project: project, operations: operations}, with_context: false) }}
-            {{ include('_search_console_dashboard.html.twig', {project: project, searchConsole: searchConsole}, with_context: false) }}
-            {{ include('_ga4_dashboard.html.twig', {project: project, ga4: ga4}, with_context: false) }}
-            {{ include('_product_metrics_dashboard.html.twig', {project: project, datasets: productMetrics}, with_context: false) }}
-        {% else %}
-            <h1>Projekty</h1>
-            <p>V této instalaci zatím není žádný projekt. Založte ho pomocí konzole.</p>
-        {% endif %}
-    </main>
-</div>
+<main class="shell page" id="main-content" tabindex="-1">
+    <h1>Projekty</h1>
+    <p>V této instalaci zatím není žádný projekt. Založte ho pomocí konzole.</p>
+</main>
 {% endblock %}

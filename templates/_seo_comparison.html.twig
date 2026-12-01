@@ -1,0 +1,25 @@
+{% import '_search_console_format.html.twig' as format %}
+{% set periods = {current: 'Aktuální období', previous: 'Předchozí období'} %}
+
+<div class="seo-comparison">
+    {% for metric, label in {clicks: 'Kliknutí', impressions: 'Zobrazení'} %}
+        {% set maximum = max(1, snapshot.payload.current.total[metric], snapshot.payload.previous.total[metric]) %}
+        <figure class="seo-chart">
+            <figcaption>
+                <h3>{{ label }}</h3>
+                <p class="panel-note">Součet za období · {{ snapshot.source_timezone }}</p>
+            </figcaption>
+            {% for period, period_label in periods %}
+                {% set value = snapshot.payload[period].total[metric] %}
+                <div class="seo-chart-row">
+                    <span><span class="legend-swatch {{ period }}" aria-hidden="true"></span>{{ period_label }}</span>
+                    <span class="chart-value">{{ format.number(value) }}</span>
+                    <svg class="chart-track" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true">
+                        <rect class="{{ period }}" width="{{ (1000 * (value / maximum))|round(2) }}" height="8"/>
+                    </svg>
+                    <span class="panel-note">{{ format.date(attribute(snapshot, period ~ '_start')) }} – {{ format.date(attribute(snapshot, period ~ '_end')) }}</span>
+                </div>
+            {% endfor %}
+        </figure>
+    {% endfor %}
+</div>

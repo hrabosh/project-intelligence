@@ -57,7 +57,7 @@
 {% else %}
     <ul class="ops-records">
         {% for incident in snapshot.payload.incidents %}
-            <li>
+            <li id="incident-{{ incident.id }}">
                 <strong>{{ incident.id }}</strong>
                 <dl class="ops-metadata">
                     <div>

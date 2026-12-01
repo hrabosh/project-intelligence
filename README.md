@@ -43,7 +43,7 @@ docker compose up -d app
 
 Generátor vypíše náhodné heslo uživatele `admin` do terminálu. Uložte si ho. Do ignorovaného souboru `.env` zapíše hash hesla a náhodný klíč aplikace. Příkaz existující `.env` nepřepíše. Při běžném spuštění použijte `docker compose up -d`.
 
-Otevřete [localhost:8080](http://127.0.0.1:8080). Aplikace vás přesměruje na přihlášení. Po přihlášení přepněte v navigaci mezi **Ukázkový Sever** a **Ukázkový Jih**. Každý detail nese štítek **Demo** a zobrazuje vlastní identifikátor a časové pásmo. Na přímých adresách [Sever](http://127.0.0.1:8080/projects/demo-sever) a [Jih](http://127.0.0.1:8080/projects/demo-jih) se zobrazí příslušný projekt. V anonymním okně obě adresy vyžádají přihlášení.
+Otevřete [localhost:8080](http://127.0.0.1:8080). Aplikace vás přesměruje na přihlášení. Po přihlášení přepněte v navigaci mezi **Ukázkový Sever** a **Ukázkový Jih**. Každý přehled nese štítek **Demo** a zobrazuje identifikátor a časové pásmo vybraného projektu. Na přímých adresách [Sever](http://127.0.0.1:8080/projects/demo-sever) a [Jih](http://127.0.0.1:8080/projects/demo-jih) se zobrazí příslušný projekt. V anonymním okně obě adresy vyžádají přihlášení.
 
 ```sh
 curl --fail --silent --show-error http://127.0.0.1:8080/health
@@ -251,6 +251,17 @@ docker compose run --rm app php bin/console app:recommendations:sync
 ```
 
 Historie doporučení začíná přehledy dokončenými po zavedení této funkce. Starší denní přehledy zůstávají uložené.
+
+## Projektové rozhraní
+
+- **Přehled** zobrazuje stav monitorů, součty Search Console za dvě úplná období, uložený denní přehled, GA4, produktové metriky a doporučení.
+- **Investigace** vede ke stavu monitorů, potvrzeným incidentům a neměnným podkladům Better Stack. Souvislou dostupnost API, latenci, chybovost 5xx, trace ani aplikační logy tento konektor nesbírá.
+- **Zdroje** uvádějí poslední pokus, poslední uložený import a období podkladů. U běžných projektů se ve stejné stránce nastavují přístupové údaje. Demo projekty mají pohled pro čtení.
+- **Historie** zobrazuje poslední pokusy o import, podklady Search Console, provozní revize, dokončené denní přehledy a rozhodnutí o doporučeních.
+
+Přepínač zachová zvolenou sekci. Z detailu podkladů Better Stack vede na investigaci vybraného projektu. Otevření stránky čte uložená data. Čas importu se zobrazuje v pásmu projektu, období Search Console v pásmu zdroje.
+
+Manrope a IBM Plex Mono se načítají lokálně. Oba fonty jsou pod licencí SIL Open Font License v [public/fonts](public/fonts).
 
 ## Kontroly a CI
 

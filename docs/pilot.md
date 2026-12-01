@@ -80,7 +80,7 @@ archive="secrets/pilot-backups/project-$(date -u +%Y%m%dT%H%M%SZ).dump"
 )
 ```
 
-Při zkoušce obnovte archiv do samostatné prázdné databáze. Pro ověření zkontrolujte seznam projektů. Příkaz `dropdb` nakonec odstraní pouze databázi založenou k této zkoušce. Pokud už databáze se stejným názvem existuje, vyberte jiný název a použijte ho ve všech příkazech.
+V novém terminálu nastavte proměnnou `archive` na cestu k souboru `.dump`, který chcete obnovit. Při zkoušce obnovte archiv do samostatné prázdné databáze. Pro ověření zkontrolujte seznam projektů. Příkaz `dropdb` nakonec odstraní pouze databázi založenou k této zkoušce. Pokud už databáze se stejným názvem existuje, vyberte jiný název a použijte ho ve všech příkazech.
 
 ```sh
 pilot exec -T db createdb -U project -T template0 project_restore_check &&

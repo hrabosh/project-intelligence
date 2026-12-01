@@ -25,6 +25,7 @@
 
 {% for provider, connector in connectors %}
     {% set source = sources[provider] ?? null %}
+    {% set editable = source and credential_storage_ready %}
     <section id="{{ provider }}" aria-labelledby="{{ provider }}-heading" class="ops-section">
         <h2 id="{{ provider }}-heading">{{ connector.label }}</h2>
         {% set errors = app.flashes('source_error_' ~ provider) %}
@@ -35,11 +36,14 @@
             <p role="status">{{ message }}</p>
         {% endfor %}
         {% if connector.data.configured %}
-            {{ include('_source_status.html.twig', {project: project, data: connector.data, provider: provider}, with_context: false) }}
+            {{ include('_source_status.html.twig', {project: project, data: connector.data, provider: provider, editable: editable, mode: source.mode|default(null)}, with_context: false) }}
+            {% if source.mode|default(null) == 'environment' %}
+                <p class="muted">Přístup se načítá z prostředí.</p>
+            {% endif %}
         {% else %}
             <p class="muted">{{ connector.purpose }}</p>
         {% endif %}
-        {% if source and credential_storage_ready %}
+        {% if editable %}
             <details{{ errors ? ' open' : '' }}>
                 <summary>{{ source.mode == 'missing' ? 'Připojit ' ~ connector.label : 'Upravit připojení' }}</summary>
                 <form method="post" class="source-form" action="{{ path('app_source_save', {slug: project.slug, source: provider}) }}">
@@ -47,7 +51,7 @@
                     {% if source.mode == 'managed' %}
                         <p>Přístupové údaje jsou uložené v aplikaci. Prázdná pole je ponechají.</p>
                     {% elseif source.mode == 'environment' %}
-                        <p>Přístup se načítá z prostředí. Zadáním nových údajů přenesete jeho správu do aplikace.</p>
+                        <p>Zadáním nových údajů přenesete správu přístupu do aplikace.</p>
                     {% endif %}
                     {% if provider == 'better-stack' %}
                         <label for="better-stack-monitors">ID monitorů</label>

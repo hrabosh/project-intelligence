@@ -5,6 +5,7 @@
     "require": {
         "php": "~8.4.0",
         "ext-mbstring": "*",
+        "ext-openssl": "*",
         "ext-pdo_pgsql": "*",
         "doctrine/dbal": "^4.4",
         "doctrine/doctrine-bundle": "^2.18",

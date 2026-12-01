@@ -89,6 +89,13 @@ dd:last-child { margin-bottom: 0; }
 .recommendation-defer summary { cursor: pointer; }
 .recommendation-defer form { margin-top: .75rem; }
 
+.source-form { display: grid; gap: .5rem; max-width: 32rem; }
+.source-form select { border: 1px solid #7f919e; border-radius: .375rem; padding: .55rem .75rem; background: #fff; font: inherit; }
+.source-form input, .source-form select { width: 100%; }
+.source-form p { margin: .25rem 0 0; }
+.source-form code { overflow-wrap: anywhere; }
+.source-form button { justify-self: start; margin-top: .5rem; }
+
 .search-table { overflow-x: auto; margin: .5rem 0 1rem; }
 .search-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .search-table th, .search-table td { padding: .5rem; border-bottom: 1px solid #d4dee4; text-align: right; }

@@ -25,10 +25,10 @@ final class SearchConsoleClient
         $this->google = new GoogleReadApi($http, $clock);
     }
 
-    public function authorize(string $credentialEnv): string
+    public function authorize(string $credentialEnv, #[SensitiveParameter] ?string $managedCredential = null): string
     {
         try {
-            return $this->google->authorize($credentialEnv, 'SEARCH_CONSOLE_', self::READ_ONLY_SCOPE);
+            return $this->google->authorize($credentialEnv, 'SEARCH_CONSOLE_', self::READ_ONLY_SCOPE, $managedCredential);
         } catch (GoogleReadFailure $failure) {
             throw new SearchConsoleFailure($failure->reason, $failure->retryAt);
         }
@@ -228,6 +228,23 @@ final class SearchConsoleClient
         return preg_match('/\A[A-Za-z0-9._~+\/-]+=*\z/', $value) === 1;
     }
 
+    public static function isProperty(string $property): bool
+    {
+        if (strlen($property) > 2048 || preg_match('/[\x00-\x20\x7f]/', $property)) {
+            return false;
+        }
+
+        if (str_starts_with($property, 'sc-domain:')) {
+            return filter_var(substr($property, 10), FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
+        }
+
+        $url = parse_url($property);
+
+        return $url !== false
+            && isset($url['host'], $url['scheme'])
+            && in_array($url['scheme'], ['http', 'https'], true)
+            && !isset($url['user']) && !isset($url['pass']) && !isset($url['query']) && !isset($url['fragment']);
+    }
     private static function isCalendarDate(string $date): bool
     {
         return preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $date, $parts) === 1

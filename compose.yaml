@@ -19,6 +19,7 @@ services:
     environment:
       <<: *database-environment
       APP_SECRET: ${APP_SECRET:-}
+      APP_INTEGRATION_KEY: ${APP_INTEGRATION_KEY:-}
       APP_ADMIN_PASSWORD_HASH: ${APP_ADMIN_PASSWORD_HASH:-}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
@@ -28,6 +29,9 @@ services:
 
   worker:
     <<: *operations
+    environment:
+      <<: *database-environment
+      APP_INTEGRATION_KEY: ${APP_INTEGRATION_KEY:-}
     env_file:
       - path: .env.better-stack
         required: false

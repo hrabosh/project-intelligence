@@ -3,6 +3,7 @@ parameters:
     env(DAILY_AI_BUDGET_MICROS): '0'
     env(DAILY_AI_CONCURRENCY): '1'
     env(OPENAI_API_KEY): ''
+    env(APP_INTEGRATION_KEY): ''
 
 services:
     _defaults:
@@ -67,3 +68,8 @@ services:
     App\ProductMetrics\ProductMetricsRead: ~
     App\ProductMetrics\ConfigureProductMetricsCommand: ~
     App\ProductMetrics\RotateProductMetricsTokenCommand: ~
+
+    App\Source\CredentialVault:
+        arguments:
+            $key: '%env(APP_INTEGRATION_KEY)%'
+    App\Source\SourceSettings: ~

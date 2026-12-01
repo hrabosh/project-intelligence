@@ -25,7 +25,7 @@ final class SearchConsoleStore
     public function configure(Project $project, string $property, string $credentialEnv, string $type, array $filters): void
     {
         $this->db->transactional(function () use ($project, $property, $credentialEnv, $type, $filters): void {
-            $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(?, 2))', [$project->id]);
+            $this->lockConfiguration($project->id);
             $this->db->executeStatement(
                 <<<'SQL'
                     INSERT INTO search_console_connection AS old
@@ -46,6 +46,11 @@ final class SearchConsoleStore
                 ],
             );
         });
+    }
+
+    public function lockConfiguration(string $projectId): void
+    {
+        $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(?, 2))', [$projectId]);
     }
 
     /** @return list<string> */

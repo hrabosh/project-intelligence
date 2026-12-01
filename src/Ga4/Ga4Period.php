@@ -31,6 +31,13 @@ final readonly class Ga4Period
         return $now->setTimezone(new \DateTimeZone($timezone))->modify('-'.(self::PROCESSING_DAYS + 1).' days')->format('Y-m-d');
     }
 
+    public static function isTimezone(string $timezone): bool
+    {
+        return in_array($timezone, \DateTimeZone::listIdentifiers(), true)
+            || (str_starts_with($timezone, 'Etc/')
+                && in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true));
+    }
+
     public static function parse(string $date): \DateTimeImmutable
     {
         if (!preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $date)) {

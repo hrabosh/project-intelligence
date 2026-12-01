@@ -11,6 +11,8 @@
             {% if project.isDemo %}
                 <p class="demo-label">Demo</p>
                 <p>Ukázkový projekt se syntetickými údaji.</p>
+            {% else %}
+                <p><a href="{{ path('app_source_settings', {slug: project.slug}) }}">Nastavit zdroje projektu</a></p>
             {% endif %}
             <dl>
                 <dt>Časové pásmo zobrazení</dt>

@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Project\Project;
+use App\Project\ProjectRepository;
+use App\Source\SourceProvider;
+use App\Source\SourceSettings;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[IsGranted('ROLE_ADMIN')]
+final class SourceSettingsController extends AbstractController
+{
+    public function __construct(
+        private readonly ProjectRepository $projects,
+        private readonly SourceSettings $settings,
+    ) {
+    }
+
+    #[Route('/projects/{slug}/sources', name: 'app_source_settings', requirements: ['slug' => Project::SLUG_PATTERN], methods: ['GET'])]
+    public function show(string $slug): Response
+    {
+        $project = $this->project($slug);
+
+        return $this->render('source_settings.html.twig', [
+            'project' => $project,
+            'navigation' => $this->projects->listForNavigation(),
+            'sources' => $this->settings->view($project),
+            'credential_storage_ready' => $this->settings->isEnabled(),
+            'search_types' => SourceSettings::SEARCH_TYPES,
+            'devices' => SourceSettings::DEVICES,
+        ]);
+    }
+
+    #[Route('/projects/{slug}/sources/{source}', name: 'app_source_save', requirements: [
+        'slug' => Project::SLUG_PATTERN,
+        'source' => 'better-stack|search-console|ga4',
+    ], methods: ['POST'])]
+    public function save(string $slug, string $source, Request $request): Response
+    {
+        $project = $this->project($slug);
+        if (!$this->isCsrfTokenValid('source-'.$project->id.'-'.$source, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $provider = SourceProvider::from($source);
+        try {
+            $this->settings->save($project, $provider, $request->request->all());
+            $this->addFlash('source_success', $provider->label().' · Nastavení uloženo. Další import zařadí plánovač.');
+        } catch (\InvalidArgumentException $failure) {
+            $this->addFlash('source_error', $provider->label().' · '.$failure->getMessage());
+        }
+
+        return $this->redirectToRoute('app_source_settings', ['slug' => $project->slug, '_fragment' => $source], Response::HTTP_SEE_OTHER);
+    }
+
+    private function project(string $slug): Project
+    {
+        $project = $this->projects->findBySlug($slug);
+        if ($project === null || $project->isDemo) {
+            throw $this->createNotFoundException();
+        }
+
+        return $project;
+    }
+}

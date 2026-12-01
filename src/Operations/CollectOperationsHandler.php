@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Operations;
 
+use App\Source\CredentialVault;
+use App\Source\SourceProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -14,6 +16,7 @@ final class CollectOperationsHandler
         private readonly OperationsStore $store,
         private readonly BetterStackClient $client,
         private readonly ClockInterface $clock,
+        private readonly CredentialVault $vault,
     ) {
     }
 
@@ -60,7 +63,8 @@ final class CollectOperationsHandler
         $this->store->markStarted($message, $now, $from, $through);
 
         $variable = $configuration['token_env'];
-        $token = preg_match('/\ABETTER_STACK_[A-Z0-9_]+\z/', $variable) ? getenv($variable) : false;
+        $token = $this->vault->readManaged($message->projectId, SourceProvider::BetterStack, $variable)
+            ?? (preg_match('/\ABETTER_STACK_[A-Z0-9_]+\z/', $variable) ? getenv($variable) : false);
         if ($token === false || trim($token) === '') {
             $this->store->stopRun($message, 'configuration', $now->modify('+1 hour'));
 

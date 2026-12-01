@@ -9,7 +9,11 @@
         <span class="muted"> · {{ times.timestamp(attempt.finished_at, project.timezone) }}</span>
     </p>
     {% if attempt.outcome == 'configuration' %}
-        <p>Zkontrolujte přístup a přiřazení ve formuláři připojení.</p>
+        {% if editable %}
+            <p>Zkontrolujte přístup a přiřazení ve formuláři připojení.</p>
+        {% elseif mode == 'environment' %}
+            <p>Zkontrolujte přístup v konfiguraci workeru.</p>
+        {% endif %}
     {% endif %}
 {% else %}
     <p><strong>Čeká na první import.</strong> Sběr spouští plánovač na pozadí.</p>

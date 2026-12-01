@@ -215,6 +215,27 @@ final class SourceSettingsFlowTest extends WebTestCase
         self::assertSame('sc-domain:example.org', $search->connection($project->id)['property']);
     }
 
+    public function testLegacySourceFailurePointsToWorkerWhenEditingIsUnavailable(): void
+    {
+        $project = $this->project();
+        $operations = new OperationsStore($this->db, $this->clock);
+        $operations->configure($project, ['42'], 'BETTER_STACK_LEGACY');
+        $this->db->insert('operations_run', [
+            'project_id' => $project->id,
+            'generation' => $operations->configuration($project->id)['generation'],
+            'scheduled_at' => '2026-12-01T10:00:00Z',
+            'finished_at' => '2026-12-01T10:00:01Z',
+            'outcome' => 'configuration',
+        ]);
+
+        $this->browser->disableReboot();
+        self::getContainer()->set(CredentialVault::class, new CredentialVault($this->db, ''));
+        $this->login('/projects/'.$project->slug.'/sources');
+        self::assertSelectorTextContains('#better-stack', 'Přístup se načítá z prostředí.');
+        self::assertSelectorTextContains('#better-stack', 'Zkontrolujte přístup v konfiguraci workeru.');
+        self::assertSelectorNotExists('#better-stack form');
+    }
+
     private static function oauthFixture(string $provider): MockHttpClient
     {
         return new MockHttpClient(static function (string $method, string $url, array $options) use ($provider): MockResponse {

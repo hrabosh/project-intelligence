@@ -1,0 +1,44 @@
+x-pilot-environment: &pilot-environment
+  APP_ENV: prod
+  DATABASE_URL: postgresql://project:${PILOT_DATABASE_PASSWORD:?Generate .env.pilot first}@db:5432/project
+
+services:
+  app:
+    environment:
+      <<: *pilot-environment
+      APP_SECRET: ${PILOT_APP_SECRET:?Generate .env.pilot first}
+      APP_ADMIN_PASSWORD_HASH: ${PILOT_APP_ADMIN_PASSWORD_HASH:?Generate .env.pilot first}
+      APP_SESSION_NAME: PI_PILOT_SESSION
+    ports: !override
+      - "127.0.0.1:${PILOT_PORT:-8081}:8080"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - php
+        - -r
+        - >-
+          exit(@file_get_contents('http://127.0.0.1:8080/health') === '{"status":"ok"}' ? 0 : 1);
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    environment: *pilot-environment
+    env_file: !override
+      - path: .env.pilot.better-stack
+        required: false
+      - path: .env.pilot.search-console
+        required: false
+      - path: .env.pilot.ga4
+        required: false
+      - path: .env.pilot.ai
+        required: false
+
+  scheduler:
+    environment: *pilot-environment
+
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${PILOT_DATABASE_PASSWORD:?Generate .env.pilot first}
+    restart: unless-stopped

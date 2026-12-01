@@ -231,7 +231,7 @@ final class SearchConsoleStore
         );
         $comparisonAttempt = $row === false
             ? false
-            : $this->lastAttempt($project->id, $configuration['generation'], $row['current_end']);
+            : $this->comparisonAttempt($project->id, $configuration['generation'], $row['current_end']);
         $lastSuccess = $this->db->fetchOne(
             <<<'SQL'
                 SELECT finished_at FROM search_console_run
@@ -272,22 +272,33 @@ final class SearchConsoleStore
     }
 
     /** @return array{outcome:string,finished_at:string,retry_at:?string,requested_end:string,scheduled_day:?string}|false */
-    private function lastAttempt(string $projectId, string $generation, ?string $comparisonEnd = null): array|false
+    private function lastAttempt(string $projectId, string $generation): array|false
     {
-        $sql = <<<'SQL'
-            SELECT outcome, finished_at, retry_at, requested_end, scheduled_day FROM search_console_run
-            WHERE project_id = ? AND generation = ? AND outcome NOT IN ('queued', 'superseded')
-            SQL;
-        $scope = [$projectId, $generation];
-        $order = 'finished_at DESC, id DESC';
-        if ($comparisonEnd !== null) {
-            // A successful older backfill does not supersede a gap in a newer period.
-            $sql .= ' AND requested_end >= ?';
-            $scope[] = $comparisonEnd;
-            $order = 'requested_end DESC, '.$order;
-        }
+        return $this->db->fetchAssociative(
+            <<<'SQL'
+                SELECT outcome, finished_at, retry_at, requested_end, scheduled_day FROM search_console_run
+                WHERE project_id = ? AND generation = ? AND outcome NOT IN ('queued', 'superseded')
+                ORDER BY finished_at DESC, id DESC LIMIT 1
+                SQL,
+            [$projectId, $generation],
+        );
+    }
 
-        return $this->db->fetchAssociative($sql.' ORDER BY '.$order.' LIMIT 1', $scope);
+    /** @return array{outcome:string,period_end:string}|false */
+    private function comparisonAttempt(string $projectId, string $generation, string $comparisonEnd): array|false
+    {
+        // The requested end is only a probe ceiling when a measured snapshot exists.
+        return $this->db->fetchAssociative(
+            <<<'SQL'
+                SELECT r.outcome, COALESCE(s.current_end, r.requested_end) AS period_end
+                FROM search_console_run r
+                LEFT JOIN search_console_snapshot s ON s.project_id = r.project_id AND s.id = r.snapshot_id
+                WHERE r.project_id = ? AND r.generation = ? AND r.outcome NOT IN ('queued', 'superseded')
+                    AND COALESCE(s.current_end, r.requested_end) >= ?
+                ORDER BY period_end DESC, r.finished_at DESC, r.id DESC LIMIT 1
+                SQL,
+            [$projectId, $generation, $comparisonEnd],
+        );
     }
 
     /** @return array{project_id:string,id:int,outcome:string} */

@@ -27,8 +27,15 @@
             <tr>
                 <th scope="row">Návštěvy</th>
                 {% for key in windows|keys %}
-                    {% set count = snapshot.payload[key].sessions %}
-                    <td>{{ count is null ? 'Nedostupné' : count|number_format(0, ',', ' ') }}</td>
+                    {% set window = snapshot.payload[key] %}
+                    <td>
+                        {% if window.sessions is null %}
+                            Nedostupné
+                        {% else %}
+                            {{ window.sessions|number_format(0, ',', ' ') }}
+                            {% if window.sessions_quality %}<br><small>Hodnota s omezením</small>{% endif %}
+                        {% endif %}
+                    </td>
                 {% endfor %}
             </tr>
             {% for event in snapshot.events %}

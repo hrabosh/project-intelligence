@@ -172,6 +172,31 @@ final class Ga4FlowTest extends WebTestCase
         self::assertContains('ga4_missing_events', $input['gaps']);
     }
 
+    public function testPublishedAggregateRemainsVisibleWhenDailyCoverageIsPartial(): void
+    {
+        $project = $this->project('11111');
+        self::assertTrue($this->store->enqueue($project->id, null, $this->bus()));
+        $this->handler($this->fixture('11111', 17, limited: true))($this->jobs[0]);
+
+        $dashboard = $this->store->dashboard($project);
+        self::assertSame('limited', $dashboard['attempt']['outcome']);
+        $current = $dashboard['snapshot']['payload']['current'];
+        self::assertSame(6, $current['days']);
+        self::assertSame(17, $current['sessions']);
+        self::assertSame(['missing_days'], $current['sessions_quality']);
+        $input = $this->briefEvidence($project)['input'];
+        self::assertSame([], $input['findings']);
+        self::assertContains('ga4_missing_days', $input['gaps']);
+
+        $this->browser->request('GET', '/projects/'.$project->slug);
+        $this->browser->followRedirect();
+        $this->browser->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => 'local-test-password']);
+        $this->browser->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[aria-labelledby="ga4-title"] tbody tr:first-child td:last-child', '17');
+        self::assertSelectorTextContains('[aria-labelledby="ga4-title"] tbody tr:first-child td:last-child', 'Hodnota s omezením');
+    }
+
     public function testMissingMetadataNeverQualifiesAReportAndExplicitZeroCanBeShown(): void
     {
         $project = $this->project('11111');
@@ -187,7 +212,7 @@ final class Ga4FlowTest extends WebTestCase
         $this->browser->followRedirect();
         $this->browser->submitForm('Přihlásit se', ['_username' => 'admin', '_password' => 'local-test-password']);
         $page = $this->browser->followRedirect();
-        self::assertSame(['20', 'Nedostupné'], $page->filter('[aria-labelledby="ga4-title"] tbody tr')->eq(0)->filter('td')->each(static fn ($cell) => $cell->text()));
+        self::assertSame(['20 Hodnota s omezením', 'Nedostupné'], $page->filter('[aria-labelledby="ga4-title"] tbody tr')->eq(0)->filter('td')->each(static fn ($cell) => $cell->text()));
         self::assertSame(['Nedostupné', '2,5'], $page->filter('[aria-labelledby="ga4-title"] tbody tr')->eq(1)->filter('td')->each(static fn ($cell) => $cell->text()));
 
         $this->clock->modify('+1 minute');

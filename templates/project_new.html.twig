@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Přidat projekt | Project Intelligence{% endblock %}
+
+{% block body %}
+<main class="shell page" id="main-content" tabindex="-1">
+    <h1>Přidat projekt</h1>
+    <section class="ops-section setup-panel" aria-label="Nastavení nového projektu">
+        {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+        <form class="project-form" method="post" action="{{ path('app_project_new') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('project-create') }}">
+            <label for="project-name-input">Název projektu</label>
+            <input id="project-name-input" name="name" value="{{ values.name }}" maxlength="160" required>
+            <label for="project-slug">Část adresy <small>(nepovinná)</small></label>
+            <input id="project-slug" name="slug" value="{{ values.slug }}" aria-describedby="project-slug-help"
+                   maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" autocomplete="off" spellcheck="false">
+            <p id="project-slug-help" class="muted">Prázdné pole vyplníme podle názvu. Příklad adresy je <code>/projects/moje-sluzba</code>.</p>
+            <label for="project-timezone-input">Časové pásmo projektu</label>
+            <select id="project-timezone-input" name="timezone">
+                {% for timezone in timezones %}
+                    <option value="{{ timezone }}"{% if timezone == values.timezone %} selected{% endif %}>{{ timezone }}</option>
+                {% endfor %}
+            </select>
+            <div class="form-actions">
+                <button type="submit">Vytvořit projekt</button>
+                <a href="{{ path('app_home') }}">Zrušit</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

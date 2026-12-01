@@ -82,7 +82,7 @@ final class SourceSettingsController extends AbstractController
         $provider = SourceProvider::from($source);
         try {
             $this->settings->save($project, $provider, $request->request->all());
-            $this->addFlash('source_success_'.$source, $provider->label().' · Nastavení uloženo. Další import zařadí plánovač.');
+            $this->addFlash('source_success_'.$source, 'Nastavení uloženo.');
         } catch (\InvalidArgumentException $failure) {
             $this->addFlash('source_error_'.$source, $provider->label().' · '.$failure->getMessage());
         }

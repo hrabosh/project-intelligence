@@ -143,6 +143,7 @@ nav a:hover, nav a[aria-current] { background: var(--hover); }
     margin-inline: auto;
     padding: clamp(1rem, 2vw, 2rem);
 }
+.shell.page { max-width: 64rem; }
 .page-heading { margin-bottom: 1.45rem; }
 .page-subtitle, .panel-note, .project-meta {
     color: var(--muted);
@@ -268,11 +269,11 @@ nav a:hover, nav a[aria-current] { background: var(--hover); }
 .search-table td { white-space: nowrap; }
 .search-table th { font-weight: 650; }
 .search-table thead { color: var(--muted); }
-.search-table :is(.source-table, .event-table) :is(td, th) { text-align: left; }
+.search-table .event-table :is(td, th) { text-align: left; }
 
 #recommendations .ops-metadata { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 #recommendations .ops-records > li > p { margin: .25rem 0; }
-.recommendation-form, .source-form, .login form { display: grid; gap: .5rem; max-width: 32rem; }
+.recommendation-form, .source-form, .project-form, .login form { display: grid; gap: .5rem; max-width: 32rem; }
 .recommendation-form textarea { width: 100%; resize: vertical; }
 .recommendation-form input[type="date"] { justify-self: start; max-width: 100%; }
 .recommendation-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -280,6 +281,19 @@ nav a:hover, nav a[aria-current] { background: var(--hover); }
 .recommendation-defer form, .source-form { margin-top: .7rem; }
 .source-form p { margin: .25rem 0 0; }
 .source-form input, .source-form select { width: 100%; }
+.setup-panel { max-width: 38rem; margin-block-start: 1rem; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .5rem; }
+.action-link {
+    display: inline-block;
+    padding: .5rem .7rem;
+    border-radius: var(--radius);
+    background: var(--cyan);
+    color: var(--bg);
+    font-weight: 750;
+    text-decoration: none;
+}
+.action-link:hover { color: var(--bg); filter: brightness(1.13); }
+
 .source-form button, .login button { justify-self: start; margin-top: .5rem; }
 .login {
     width: min(28rem, calc(100% - 2rem));
@@ -316,7 +330,7 @@ button:hover { filter: brightness(1.13); }
 }
 
 @media (max-width: 699px) {
-    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .workspace { grid-template-columns: minmax(0, 1fr); align-content: start; }
     .sidebar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

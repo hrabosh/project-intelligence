@@ -1,72 +1,48 @@
 {% import '_operations_time.html.twig' as times %}
 {% import '_search_console_format.html.twig' as dates %}
-{% set connectors = {
-    'better-stack': {label: 'Better Stack', data: operations},
-    'search-console': {label: 'Search Console', data: searchConsole},
-    'ga4': {label: 'Google Analytics 4', data: ga4},
-} %}
-<section class="ops-section" aria-labelledby="connections-title">
-    <h2 id="connections-title">Stav zdrojů</h2>
-    <div class="search-table" role="region" aria-labelledby="connections-title" tabindex="0">
-        <table class="source-table">
-            <thead>
-                <tr>
-                    <th scope="col">Zdroj</th>
-                    <th scope="col">Přiřazení</th>
-                    <th scope="col">Poslední pokus</th>
-                    <th scope="col">Poslední uložený import</th>
-                    <th scope="col">Období a úplnost podkladů</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for key, connector in connectors %}
-                    {% set data = connector.data %}
-                    {% set snapshot = data.snapshot|default(null) %}
-                    {% set attempt = data.attempt|default(null) %}
-                    <tr>
-                        <th scope="row">
-                            {% if sources[key] is defined %}<a href="#{{ key }}">{{ connector.label }}</a>{% else %}{{ connector.label }}{% endif %}
-                        </th>
-                        <td>{{ data.configured ? 'Nastaveno' : 'Čeká na konfiguraci' }}</td>
-                        <td>
-                            {% if attempt %}
-                                <span class="{{ attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">{{ include('_import_outcome.html.twig', {outcome: attempt.outcome, source: key}, with_context: false) }}</span><br>
-                                {{ times.timestamp(attempt.finished_at, project.timezone) }}
-                            {% else %}
-                                Zatím žádný pokus
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if data.last_success_at|default(null) %}
-                                {{ times.timestamp(data.last_success_at, project.timezone) }}
-                            {% else %}
-                                Chybí
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if snapshot %}
-                                {% if key == 'better-stack' %}
-                                    {{ times.timestamp(snapshot.window_start, project.timezone) }} – {{ times.timestamp(snapshot.window_end, project.timezone) }}<br>
-                                    Začátky incidentů
-                                {% else %}
-                                    {{ dates.date(snapshot.current_start) }} – {{ dates.date(snapshot.current_end) }}<br>
-                                    {{ snapshot.source_timezone }} · {{ include('_import_outcome.html.twig', {outcome: snapshot.outcome, source: key}, with_context: false) }}
-                                    {% if key == 'search-console' %}
-                                        <br>{{ snapshot.payload.current.coverage|length }} doložených dní ze 7
-                                        {% if snapshot.payload.current.pages_limited or snapshot.payload.current.queries_limited
-                                            or snapshot.payload.previous.pages_limited or snapshot.payload.previous.queries_limited %}
-                                            <br><span class="ops-warning">Omezený výběr stránek nebo dotazů</span>
-                                        {% endif %}
-                                    {% endif %}
-                                {% endif %}
-                                {% if data.stale %}<br><span class="ops-warning">Starší podklady</span>{% endif %}
-                            {% else %}
-                                Bez uložených podkladů
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
+{% set attempt = data.attempt|default(null) %}
+{% set snapshot = data.snapshot|default(null) %}
+
+{% if attempt %}
+    <p class="{{ attempt.outcome == 'success' ? 'success' : 'ops-warning' }}">
+        <strong>{{ include('_import_outcome.html.twig', {outcome: attempt.outcome, source: provider}, with_context: false) }}</strong>
+        <span class="muted"> · {{ times.timestamp(attempt.finished_at, project.timezone) }}</span>
+    </p>
+    {% if attempt.outcome == 'configuration' %}
+        <p>Zkontrolujte přístup a přiřazení ve formuláři připojení.</p>
+    {% endif %}
+{% else %}
+    <p><strong>Čeká na první import.</strong> Sběr spouští plánovač na pozadí.</p>
+{% endif %}
+
+{% if snapshot %}
+    {% set evidenceRoutes = {'better-stack': 'app_operations_evidence', 'search-console': 'app_search_console_evidence', ga4: 'app_ga4_evidence'} %}
+    <dl class="ops-metadata">
+        {% if data.last_success_at %}
+            <div>
+                <dt>{{ provider == 'search-console' ? 'Poslední import úplných souhrnů' : 'Poslední uložený import' }}</dt>
+                <dd>{{ times.timestamp(data.last_success_at, project.timezone) }}</dd>
+            </div>
+        {% endif %}
+        <div>
+            <dt>{{ provider == 'better-stack' ? 'Období začátků incidentů' : 'Měřené období' }}</dt>
+            <dd>
+                {% if provider == 'better-stack' %}
+                    {{ times.timestamp(snapshot.window_start, project.timezone) }} – {{ times.timestamp(snapshot.window_end, project.timezone) }}
+                {% else %}
+                    {{ dates.date(snapshot.current_start) }} – {{ dates.date(snapshot.current_end) }} · {{ snapshot.source_timezone }}
+                    <br>{{ include('_import_outcome.html.twig', {outcome: snapshot.outcome, source: provider}, with_context: false) }}
+                    {% if provider == 'search-console' %}
+                        · {{ snapshot.payload.current.coverage|length }} doložených dní ze 7
+                        {% if snapshot.payload.current.pages_limited or snapshot.payload.current.queries_limited
+                            or snapshot.payload.previous.pages_limited or snapshot.payload.previous.queries_limited %}
+                            <br><span class="ops-warning">Omezený výběr stránek nebo dotazů</span>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+                {% if data.stale %}<br><span class="ops-warning">Starší podklady</span>{% endif %}
+            </dd>
+        </div>
+    </dl>
+    <p><a href="{{ path(evidenceRoutes[provider], {slug: project.slug, id: snapshot.id}) }}">Zobrazit podklady importu</a></p>
+{% endif %}

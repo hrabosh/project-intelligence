@@ -51,7 +51,9 @@ curl --fail --silent --show-error http://127.0.0.1:8080/health
 
 Health endpoint vrací jen `{"status":"ok"}`. Ověřuje odpověď aplikace. Stav databáze kontroluje Docker Compose samostatně.
 
-Vlastní projekt založíte stejným příkazem bez přepínače `--demo`. Slug musí být unikátní. Výchozí časové pásmo je `Europe/Prague`.
+V přihlášené aplikaci zvolte **Přidat projekt**. Vyplňte název a časové pásmo. Část adresy můžete zadat nebo ji aplikace odvodí z názvu. Po vytvoření se otevřou **Zdroje** nového projektu.
+
+Ke skriptovanému založení slouží stejný konzolový příkaz bez přepínače `--demo`. Část adresy musí být unikátní. Výchozí časové pásmo je `Europe/Prague`.
 
 ```sh
 docker compose run --rm app php bin/console app:project:add novy-projekt "Nový projekt"
@@ -61,7 +63,13 @@ Po úpravě zdrojového kódu sestavte image znovu pomocí `docker compose up -d
 
 ## Nastavení zdrojů v dashboardu
 
-Otevřete vlastní projekt a zvolte **Nastavit zdroje projektu**. Připojit lze Better Stack, Search Console a GA4. U každého zdroje vyplňte přiřazení a přístup podle návodu k pilotu. Uložené údaje použije worker při příštím importu. Výsledek najdete přes odkaz **Stav importu**. [Přístupy ke zdrojům](docs/pilot.md#přihlášení-a-přístupy-ke-zdrojům)
+Otevřete **Zdroje** vlastního projektu a vyberte Better Stack, Search Console nebo Google Analytics 4. Vyplňte přiřazení a přístup podle návodu k pilotu. Stav prvního i dalších importů najdete přímo u služby. Z uloženého výsledku vede odkaz na podklady. [Přístupy ke zdrojům](docs/pilot.md#přihlášení-a-přístupy-ke-zdrojům)
+
+Pokud v lokální instalaci běží jen aplikace a databáze, zapněte také plánovač a worker.
+
+```sh
+docker compose --profile operations up -d worker scheduler
+```
 
 Aplikace ukládá přístupové údaje šifrovaně v databázi, odděleně podle projektu a zdroje. Klíč instalace `APP_INTEGRATION_KEY` sdílejí aplikace a worker. Nová instalace ho vytvoří při generování `.env`. Zálohujte ho odděleně od databázového archivu.
 

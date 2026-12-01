@@ -12,9 +12,13 @@ use App\Project\Project;
 use App\Project\ProjectRepository;
 use App\Recommendation\RecommendationStore;
 use App\SearchConsole\SearchConsoleStore;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Component\Uid\Uuid;
 
 final class ProjectController extends AbstractController
 {
@@ -42,6 +46,46 @@ final class ProjectController extends AbstractController
         }
 
         return $this->redirectToRoute('app_project', ['slug' => $navigation[0]['slug']]);
+    }
+
+    #[Route('/new-project', name: 'app_project_new', methods: ['GET', 'POST'])]
+    public function create(Request $request, SluggerInterface $slugger): Response
+    {
+        $values = ['name' => '', 'slug' => '', 'timezone' => Project::DEFAULT_TIMEZONE];
+        $error = null;
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('project-create', $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $values = [
+                'name' => trim($request->request->getString('name')),
+                'slug' => trim($request->request->getString('slug')),
+                'timezone' => $request->request->getString('timezone'),
+            ];
+            if ($values['slug'] === '') {
+                $values['slug'] = rtrim($slugger->slug($values['name'], '-', 'cs')->lower()->slice(0, 80)->toString(), '-');
+            }
+
+            try {
+                $project = new Project(Uuid::v4()->toRfc4122(), $values['slug'], $values['name'], $values['timezone'], false);
+                $this->projects->add($project);
+                $this->addFlash('project_created', 'Projekt byl vytvořen.');
+
+                return $this->redirectToRoute('app_source_settings', ['slug' => $project->slug], Response::HTTP_SEE_OTHER);
+            } catch (\InvalidArgumentException $invalid) {
+                $error = $invalid->getMessage();
+            } catch (UniqueConstraintViolationException) {
+                $error = 'Tato adresa už patří jinému projektu. Zadejte jinou část adresy.';
+            }
+        }
+
+        return $this->render('project_new.html.twig', [
+            'values' => $values,
+            'timezones' => \DateTimeZone::listIdentifiers(),
+            'error' => $error,
+        ], new Response(status: $error === null ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/projects/{slug}', name: 'app_project', requirements: ['slug' => Project::SLUG_PATTERN], methods: ['GET'])]

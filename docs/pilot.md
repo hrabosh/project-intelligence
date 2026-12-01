@@ -34,7 +34,7 @@ Otevřete [localhost:8081](http://127.0.0.1:8081), přihlaste se jako `admin` a 
 | Odesílatel ReviziOR | Aplikace vydá samostatný klíč pro projekt a dataset. Odesílatel ho použije jako Bearer při volání verzovaného HTTP API. Ze stejného hostitele použije `http://127.0.0.1:8081/api/v1/product-metrics`. Vzdálený odesílatel potřebuje samostatně zpřístupněnou adresu přes HTTPS. [Agregáty vlastních produktů](../README.md#agregáty-vlastních-produktů) |
 | OpenAI | Volitelný vyhrazený API klíč s nastaveným rozpočtem. Výchozí denní přehled funguje s vypnutou AI. [Konfigurace denního přehledu](../README.md#denní-přehled-s-volitelnou-ai) |
 
-V projektu ReviziOR otevřete **Nastavit zdroje projektu**. Vložte týmový token Better Stack nebo údaje OAuth k danému konektoru. Po uložení zařadí běžící plánovač první import. Výsledek je u zdroje pod odkazem **Stav importu**. Aplikace uloží klíče šifrovaně a formuláře zobrazují pouze nastavení bez tajných hodnot.
+V projektu ReviziOR otevřete **Zdroje**. Vložte týmový token Better Stack nebo údaje OAuth k danému konektoru. Po uložení zařadí běžící plánovač první import. Stav importu a odkaz na uložené podklady jsou přímo u zdroje. Aplikace uloží klíče šifrovaně a formuláře zobrazují pouze nastavení bez tajných hodnot.
 
 Starší připojení mohou dál číst `.env.pilot.better-stack`, `.env.pilot.search-console` a `.env.pilot.ga4`. Údaje zadané v dashboardu přepnou daný zdroj na uložení v aplikaci. OpenAI má vlastní volitelné nastavení `.env.pilot.ai`.
 

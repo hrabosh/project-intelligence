@@ -45,6 +45,7 @@
                 <p class="breadcrumb">{{ project.name }} <span aria-hidden="true">/</span> {{ sections[section].label }}</p>
                 <div class="topbar-actions">
                     {% if project.isDemo %}<span class="demo-label">Demo · syntetická data</span>{% endif %}
+                    <a href="{{ path('app_project_new') }}">Přidat projekt</a>
                     {{ logout }}
                 </div>
             </header>

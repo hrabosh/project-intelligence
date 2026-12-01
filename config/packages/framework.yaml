@@ -1,8 +1,12 @@
+parameters:
+    env(APP_SESSION_NAME): PHPSESSID
+
 framework:
     secret: '%env(APP_SECRET)%'
     default_locale: cs
     csrf_protection: true
     session:
+        name: '%env(APP_SESSION_NAME)%'
         cookie_secure: auto
         cookie_samesite: lax
 

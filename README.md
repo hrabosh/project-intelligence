@@ -23,6 +23,7 @@ První použitelná část zobrazí data Better Stack a pravidlový denní přeh
 | [Produkt a architektura](docs/design.md) | Hranice produktu, data, integrace a rozhodnutí |
 | [Backlog](docs/backlog.md) | Sedm navazujících úkolů s akceptačními kritérii |
 | [Vývoj a předávání práce](docs/development.md) | Práce obou nástrojů, zadání a review |
+| [Lokální pilot ReviziOR](docs/pilot.md) | Spuštění samostatné instalace, přístupy konektorů, restart a obnova |
 
 ## Lokální instalace
 

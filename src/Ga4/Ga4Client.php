@@ -70,7 +70,7 @@ final class Ga4Client
         }
 
         return [
-            'sessions' => $days === Ga4Period::DAYS && ($total !== 0 || $quality === []) ? $total : null,
+            'sessions' => $total === 0 && $quality !== [] ? null : $total,
             'days' => $days,
             'events' => $counts,
             'sessions_quality' => array_values(array_unique($quality)),

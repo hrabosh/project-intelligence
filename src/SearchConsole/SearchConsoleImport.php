@@ -29,8 +29,9 @@ final class SearchConsoleImport
         array $filters,
         string $requestedEnd,
         bool $exactEnd,
+        #[\SensitiveParameter] ?string $managedCredential = null,
     ): array {
-        $token = $this->client->authorize($credentialEnv);
+        $token = $this->client->authorize($credentialEnv, $managedCredential);
         $requested = SearchConsolePeriod::parse($requestedEnd);
         $probeStart = $requested->modify($exactEnd ? '-13 days' : '-34 days')->format('Y-m-d');
 

@@ -39,7 +39,7 @@ final class ConfigureSearchConsoleCommand
         $searchType = strtolower($searchType);
         $country = $country === null ? null : strtoupper($country);
         $device = $device === null ? null : strtoupper($device);
-        if (!self::isProperty($property)
+        if (!SearchConsoleClient::isProperty($property)
             || !preg_match('/\ASEARCH_CONSOLE_[A-Z0-9_]{1,65}\z/', $credentialEnv)
             || !in_array($searchType, ['web', 'image', 'video', 'news'], true)
             || ($country !== null && !preg_match('/\A[A-Z]{3}\z/', $country))
@@ -55,23 +55,5 @@ final class ConfigureSearchConsoleCommand
         $io->success('Nastavení Search Console bylo uloženo.');
 
         return Command::SUCCESS;
-    }
-
-    private static function isProperty(string $property): bool
-    {
-        if (strlen($property) > 2048 || preg_match('/[\x00-\x20\x7f]/', $property)) {
-            return false;
-        }
-
-        if (str_starts_with($property, 'sc-domain:')) {
-            return filter_var(substr($property, 10), FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false;
-        }
-
-        $url = parse_url($property);
-
-        return $url !== false
-            && isset($url['host'], $url['scheme'])
-            && in_array($url['scheme'], ['http', 'https'], true)
-            && !isset($url['user']) && !isset($url['pass']) && !isset($url['query']) && !isset($url['fragment']);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\SearchConsole;
 
+use App\Source\CredentialVault;
+use App\Source\SourceProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -14,6 +16,7 @@ final class CollectSearchConsoleHandler
         private readonly SearchConsoleStore $store,
         private readonly SearchConsoleImport $import,
         private readonly ClockInterface $clock,
+        private readonly CredentialVault $vault,
     ) {
     }
 
@@ -61,6 +64,7 @@ final class CollectSearchConsoleHandler
                 $filters,
                 $run['requested_end'],
                 $run['scheduled_day'] === null,
+                $this->vault->readManaged($message->projectId, SourceProvider::SearchConsole, $configuration['credential_env']),
             );
         } catch (SearchConsoleFailure $failure) {
             $retryAt = $failure->retryAt;

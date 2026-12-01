@@ -3,18 +3,25 @@
 
 declare(strict_types=1);
 
-if ($argc > 2 || ($argc === 2 && $argv[1] !== '--pilot')) {
-    fwrite(STDERR, "Použití: php bin/generate-local-env [--pilot]\n");
+$mode = $argv[1] ?? '';
+if ($argc > 2 || !in_array($mode, ['', '--pilot', '--integration-key', '--pilot-integration-key'], true)) {
+    fwrite(STDERR, "Použití: php bin/generate-local-env [--pilot|--integration-key|--pilot-integration-key]\n");
     exit(2);
+}
+
+if ($mode === '--integration-key' || $mode === '--pilot-integration-key') {
+    printf("%s_INTEGRATION_KEY=%s\n", $mode === '--pilot-integration-key' ? 'PILOT' : 'APP', bin2hex(random_bytes(32)));
+    exit;
 }
 
 $password = bin2hex(random_bytes(16));
 $hash = password_hash($password, PASSWORD_DEFAULT);
 $secret = bin2hex(random_bytes(32));
 
-$prefix = $argc === 2 ? 'PILOT_' : '';
+$prefix = $mode === '--pilot' ? 'PILOT_' : '';
 printf("%sAPP_SECRET=%s\n%sAPP_ADMIN_PASSWORD_HASH='%s'\n", $prefix, $secret, $prefix, $hash);
-if ($argc === 2) {
+printf("%s_INTEGRATION_KEY=%s\n", $mode === '--pilot' ? 'PILOT' : 'APP', bin2hex(random_bytes(32)));
+if ($mode === '--pilot') {
     printf("PILOT_DATABASE_PASSWORD=%s\nPILOT_PORT=8081\n", bin2hex(random_bytes(32)));
 }
 fwrite(STDERR, "Heslo správce (admin): $password\n");

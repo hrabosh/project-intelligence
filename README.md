@@ -59,6 +59,21 @@ docker compose run --rm app php bin/console app:project:add novy-projekt "Nový 
 
 Po úpravě zdrojového kódu sestavte image znovu pomocí `docker compose up -d --build app`. Příkaz `docker compose down` zastaví služby a zachová databázi v Docker volume. Toto prostředí používá vývojový webový server na localhostu. Produkční nasazení vyžaduje vlastní konfiguraci.
 
+## Nastavení zdrojů v dashboardu
+
+Otevřete vlastní projekt a zvolte **Nastavit zdroje projektu**. Připojit lze Better Stack, Search Console a GA4. U každého zdroje vyplňte přiřazení a přístup podle návodu k pilotu. Uložené údaje použije worker při příštím importu. Výsledek najdete přes odkaz **Stav importu**. [Přístupy ke zdrojům](docs/pilot.md#přihlášení-a-přístupy-ke-zdrojům)
+
+Aplikace ukládá přístupové údaje šifrovaně v databázi, odděleně podle projektu a zdroje. Klíč instalace `APP_INTEGRATION_KEY` sdílejí aplikace a worker. Nová instalace ho vytvoří při generování `.env`. Zálohujte ho odděleně od databázového archivu.
+
+Při použití dříve vytvořeného `.env` doplňte jednou klíč uvedeným příkazem. Zachovejte jeho hodnotu při dalších aktualizacích. Pilot má obdobný postup v [návodu k pilotu](docs/pilot.md#aktualizace-staršího-pilotu).
+
+```sh
+docker compose build app
+(umask 077 && { test -f .env && ! grep -q '^APP_INTEGRATION_KEY=' .env && docker compose run --rm --no-deps -T app php bin/generate-local-env --integration-key >> .env; })
+```
+
+Po doplnění klíče použijte běžný postup aktualizace s migrací a novým vytvořením kontejnerů aplikace a workeru. Stávající konfigurace z konzole dál fungují se svými proměnnými prostředí. Nové údaje uložené v dashboardu přepnou daný zdroj na šifrované uložení. Prázdná pole po této změně ponechají dříve uložený přístup. Po zadání náhradního přístupu k poskytovateli ověří novou konfiguraci další import. Historické podklady zůstanou dostupné. K obnově uložených přístupů použijte původní šifrovací klíč instalace. Při jeho ztrátě zadejte přístupy znovu.
+
 ## Provozní přehled z Better Stack
 
 Každému projektu přiřaďte ID monitorů z jednoho týmu Better Stack. Příkaz uloží ID a název proměnné pro token. Po změně přiřazení se nová konfigurace projeví samostatným importem.

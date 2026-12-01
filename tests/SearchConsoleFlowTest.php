@@ -13,6 +13,7 @@ use App\SearchConsole\SearchConsoleComparison;
 use App\SearchConsole\SearchConsoleImport;
 use App\SearchConsole\SearchConsolePeriod;
 use App\SearchConsole\SearchConsoleStore;
+use App\Source\CredentialVault;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -257,7 +258,7 @@ final class SearchConsoleFlowTest extends WebTestCase
     {
         $import = new SearchConsoleImport(new SearchConsoleClient($http, $this->clock));
 
-        return new CollectSearchConsoleHandler($this->store, $import, $this->clock);
+        return new CollectSearchConsoleHandler($this->store, $import, $this->clock, new CredentialVault($this->db, ''));
     }
 
     private function fixtureClient(

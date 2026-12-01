@@ -26,7 +26,7 @@ final class OperationsStore
     public function configure(Project $project, array $monitorIds, string $tokenEnv): void
     {
         $this->db->transactional(function () use ($project, $monitorIds, $tokenEnv): void {
-            $this->lockTransaction($project->id);
+            $this->lockConfiguration($project->id);
             $this->db->executeStatement(
                 <<<'SQL'
                     INSERT INTO better_stack_connection AS current
@@ -335,7 +335,7 @@ final class OperationsStore
         return $row;
     }
 
-    private function lockTransaction(string $projectId): void
+    public function lockConfiguration(string $projectId): void
     {
         $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$projectId]);
     }

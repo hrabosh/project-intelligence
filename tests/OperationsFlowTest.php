@@ -11,6 +11,7 @@ use App\Operations\OperationsScheduler;
 use App\Operations\OperationsStore;
 use App\Project\Project;
 use App\Project\ProjectRepository;
+use App\Source\CredentialVault;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -288,7 +289,7 @@ final class OperationsFlowTest extends WebTestCase
 
     private function handler(MockHttpClient $http): CollectOperationsHandler
     {
-        return new CollectOperationsHandler($this->operations, new BetterStackClient($http, $this->clock), $this->clock);
+        return new CollectOperationsHandler($this->operations, new BetterStackClient($http, $this->clock), $this->clock, new CredentialVault($this->db, ''));
     }
 
     /** @return list<MockResponse> */

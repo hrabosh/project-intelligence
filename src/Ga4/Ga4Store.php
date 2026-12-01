@@ -25,7 +25,7 @@ final class Ga4Store
     public function configure(Project $project, string $property, string $credentialEnv, string $timezone, array $events): void
     {
         $this->db->transactional(function () use ($project, $property, $credentialEnv, $timezone, $events): void {
-            $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(?, 4))', [$project->id]);
+            $this->lockConfiguration($project->id);
             $this->db->executeStatement(
                 <<<'SQL'
                     INSERT INTO ga4_connection AS old
@@ -46,6 +46,11 @@ final class Ga4Store
                 ],
             );
         });
+    }
+
+    public function lockConfiguration(string $projectId): void
+    {
+        $this->db->executeQuery('SELECT pg_advisory_xact_lock(hashtextextended(?, 4))', [$projectId]);
     }
 
     /** @return list<string> */

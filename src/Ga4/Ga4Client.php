@@ -25,12 +25,19 @@ final class Ga4Client
     /** @param list<string> $events
      *  @return Payload
      */
-    public function collect(string $property, string $credentialEnv, string $timezone, array $events, Ga4Period $current, Ga4Period $previous): array
-    {
+    public function collect(
+        string $property,
+        string $credentialEnv,
+        string $timezone,
+        array $events,
+        Ga4Period $current,
+        Ga4Period $previous,
+        #[SensitiveParameter] ?string $managedCredential = null,
+    ): array {
         if (!preg_match('/\A[1-9][0-9]{0,19}\z/', $property)) {
             throw new GoogleReadFailure('configuration');
         }
-        $token = $this->google->authorize($credentialEnv, 'GA4_', self::SCOPE);
+        $token = $this->google->authorize($credentialEnv, 'GA4_', self::SCOPE, $managedCredential);
         $url = 'https://analyticsdata.googleapis.com/v1beta/properties/'.$property.':runReport';
 
         return [

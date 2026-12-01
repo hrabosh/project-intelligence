@@ -29,13 +29,17 @@ final class GoogleReadApi
     ) {
     }
 
-    public function authorize(string $credentialEnv, string $prefix, string $expectedScope): string
-    {
-        if (preg_match('/\A'.preg_quote($prefix, '/').'[A-Z0-9_]+\z/', $credentialEnv) !== 1) {
+    public function authorize(
+        string $credentialEnv,
+        string $prefix,
+        string $expectedScope,
+        #[SensitiveParameter] ?string $managedCredential = null,
+    ): string {
+        if ($managedCredential === null && preg_match('/\A'.preg_quote($prefix, '/').'[A-Z0-9_]+\z/', $credentialEnv) !== 1) {
             throw new GoogleReadFailure('configuration');
         }
 
-        $raw = getenv($credentialEnv);
+        $raw = $managedCredential ?? getenv($credentialEnv);
         $credentials = $raw === false ? null : json_decode($raw, false, 8);
         if (!$credentials instanceof stdClass) {
             throw new GoogleReadFailure('configuration');

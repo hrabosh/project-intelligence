@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Ga4;
 
 use App\Google\GoogleReadFailure;
+use App\Source\CredentialVault;
+use App\Source\SourceProvider;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -15,6 +17,7 @@ final class CollectGa4Handler
         private readonly Ga4Store $store,
         private readonly Ga4Client $client,
         private readonly ClockInterface $clock,
+        private readonly CredentialVault $vault,
     ) {
     }
 
@@ -63,6 +66,7 @@ final class CollectGa4Handler
                 $events,
                 $current,
                 $previous,
+                $this->vault->readManaged($message->projectId, SourceProvider::Ga4, $configuration['credential_env']),
             );
         } catch (GoogleReadFailure $failure) {
             $retryAt = $failure->retryAt;

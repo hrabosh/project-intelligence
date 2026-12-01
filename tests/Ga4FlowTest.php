@@ -20,6 +20,7 @@ use App\Google\GoogleReadApi;
 use App\ProductMetrics\ProductMetricsRead;
 use App\Project\Project;
 use App\Project\ProjectRepository;
+use App\Source\CredentialVault;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -353,7 +354,7 @@ final class Ga4FlowTest extends WebTestCase
 
     private function handler(MockHttpClient $http): CollectGa4Handler
     {
-        return new CollectGa4Handler($this->store, new Ga4Client(new GoogleReadApi($http, $this->clock)), $this->clock);
+        return new CollectGa4Handler($this->store, new Ga4Client(new GoogleReadApi($http, $this->clock)), $this->clock, new CredentialVault($this->db, ''));
     }
 
     private function project(string $property): Project

@@ -9,6 +9,7 @@ services:
       APP_SECRET: ${PILOT_APP_SECRET:?Generate .env.pilot first}
       APP_ADMIN_PASSWORD_HASH: ${PILOT_APP_ADMIN_PASSWORD_HASH:?Generate .env.pilot first}
       APP_SESSION_NAME: PI_PILOT_SESSION
+      APP_INTEGRATION_KEY: ${PILOT_INTEGRATION_KEY:-}
     ports: !override
       - "127.0.0.1:${PILOT_PORT:-8081}:8080"
     restart: unless-stopped
@@ -24,7 +25,9 @@ services:
       retries: 10
 
   worker:
-    environment: *pilot-environment
+    environment:
+      <<: *pilot-environment
+      APP_INTEGRATION_KEY: ${PILOT_INTEGRATION_KEY:-}
     env_file: !override
       - path: .env.pilot.better-stack
         required: false

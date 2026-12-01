@@ -4,7 +4,7 @@ Pilot běží v samostatném projektu Docker Compose `project-intelligence-pilot
 
 ## První spuštění
 
-Použijte Docker Compose 2.24.4 nebo novější. Z kořene repozitáře sestavte image a jednou vytvořte soubor `.env.pilot`. Generátor vypíše heslo správce na terminál. Uložte ho do správce hesel. Soubor obsahuje hash hesla, klíč aplikace, databázové heslo a místní port. Při dalším spuštění použijte stejný soubor.
+Použijte Docker Compose 2.24.4 nebo novější. Z kořene repozitáře sestavte image a jednou vytvořte soubor `.env.pilot`. Generátor vypíše heslo správce na terminál. Uložte ho do správce hesel. Soubor obsahuje hash hesla, klíč aplikace, šifrovací klíč konektorů, databázové heslo a místní port. Při dalším spuštění použijte stejný soubor.
 
 ```sh
 docker compose -p project-intelligence-pilot build app
@@ -34,17 +34,15 @@ Otevřete [localhost:8081](http://127.0.0.1:8081), přihlaste se jako `admin` a 
 | Odesílatel ReviziOR | Aplikace vydá samostatný klíč pro projekt a dataset. Odesílatel ho použije jako Bearer při volání verzovaného HTTP API. Ze stejného hostitele použije `http://127.0.0.1:8081/api/v1/product-metrics`. Vzdálený odesílatel potřebuje samostatně zpřístupněnou adresu přes HTTPS. [Agregáty vlastních produktů](../README.md#agregáty-vlastních-produktů) |
 | OpenAI | Volitelný vyhrazený API klíč s nastaveným rozpočtem. Výchozí denní přehled funguje s vypnutou AI. [Konfigurace denního přehledu](../README.md#denní-přehled-s-volitelnou-ai) |
 
-Pro pilot ukládejte údaje v souborech `.env.pilot.better-stack`, `.env.pilot.search-console`, `.env.pilot.ga4` a `.env.pilot.ai`. Soubory čte pouze worker. Vytvořte je s oprávněním `0600`. Formát hodnot je v README. Při příkazech z README použijte `pilot` místo `docker compose` a slug `revizior`. Po aktualizaci údajů znovu vytvořte worker.
+V projektu ReviziOR otevřete **Nastavit zdroje projektu**. Vložte týmový token Better Stack nebo údaje OAuth k danému konektoru. Po uložení zařadí běžící plánovač první import. Výsledek je u zdroje pod odkazem **Stav importu**. Aplikace uloží klíče šifrovaně a formuláře zobrazují pouze nastavení bez tajných hodnot.
 
-```sh
-pilot --profile operations up -d --force-recreate worker
-```
+Starší připojení mohou dál číst `.env.pilot.better-stack`, `.env.pilot.search-console` a `.env.pilot.ga4`. Údaje zadané v dashboardu přepnou daný zdroj na uložení v aplikaci. OpenAI má vlastní volitelné nastavení `.env.pilot.ai`.
 
 ### Jednorázový souhlas Googlu
 
 1. V Google Cloud zapněte Search Console API a Google Analytics Data API. Pro každý konektor připravte OAuth klienta typu **Web application**, pokud použijete Google OAuth 2.0 Playground. Jako redirect URI nastavte `https://developers.google.com/oauthplayground`. Pokud má externí aplikace stav **Testing**, přidejte účet s přístupem k property mezi testovací uživatele v **Google Auth Platform → Audience**. [Nastavení obrazovky souhlasu](https://developers.google.com/workspace/guides/configure-oauth-consent)
 2. V Playground zvolte **Use your own OAuth credentials** a režim **Offline**. Vložte údaje daného klienta, přihlaste se účtem s přístupem k property a potvrďte právě jeden scope z tabulky. Vyměňte autorizační kód za tokeny. Stejný postup proveďte samostatně pro druhý konektor. [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground/)
-3. Do souboru příslušného konektoru uložte JSON s poli `client_id`, `client_secret` a `refresh_token`. Použijte stejný název proměnné jako v konfiguraci projektu. Google u externí OAuth aplikace ve stavu **Testing** vydává pro tyto scopes obnovovací token na sedm dnů. Pro delší provoz zohledněte nastavení souhlasu dané aplikace. [Platnost obnovovacích tokenů Google](https://developers.google.com/identity/protocols/oauth2#expiration)
+3. V dashboardu vložte `client_id`, `client_secret` a `refresh_token` do formuláře příslušného konektoru. Google u externí OAuth aplikace ve stavu **Testing** vydává pro tyto scopes obnovovací token na sedm dnů. Pro delší provoz zohledněte nastavení souhlasu dané aplikace. [Platnost obnovovacích tokenů Google](https://developers.google.com/identity/protocols/oauth2#expiration)
 
 ## Kontrola a restart
 
@@ -65,9 +63,17 @@ pilot run --rm app php bin/console doctrine:migrations:migrate --no-interaction
 pilot --profile operations up -d --wait app worker scheduler
 ```
 
+## Aktualizace staršího pilotu
+
+Pilot vytvořený před zavedením nastavení zdrojů má `.env.pilot` bez šifrovacího klíče. Při aktualizaci ho jednou doplňte z nově sestaveného image. Proveďte to po zastavení služeb a sestavení image, před migrací a spuštěním. Zachovejte stejný klíč po celou dobu používání uložených přístupů.
+
+```sh
+(umask 077 && { test -f .env.pilot && ! grep -q '^PILOT_INTEGRATION_KEY=' .env.pilot && pilot run --rm --no-deps -T app php bin/generate-local-env --pilot-integration-key >> .env.pilot; })
+```
+
 ## Záloha a kontrola obnovy
 
-Vytvořte databázový archiv v ignorované složce `secrets`. Uložte si také chráněnou kopii souborů s nastavením pilotu. Databázový archiv obsahuje projekty, podklady a frontu. Přístupové údaje ze souborů Compose se zálohují samostatně.
+Vytvořte databázový archiv v ignorované složce `secrets`. Uložte si také chráněnou kopii souborů s nastavením pilotu. Databázový archiv obsahuje projekty, podklady, frontu a zašifrované přístupy ke zdrojům. Pro jejich obnovu použijte původní šifrovací klíč z oddělené zálohy `.env.pilot`.
 
 ```sh
 (umask 077 && mkdir -p secrets/pilot-backups)
